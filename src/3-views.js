@@ -19,7 +19,7 @@ function header() {
   <div class="grow"></div>
   <button class="askbtn" data-act="ask">${ic('search')}<span class="lbl">Ask your network</span><span class="kbd" style="margin-left:auto">Ctrl K</span></button>
   <claude-share></claude-share>
-  <a class="me ${v === 'settings' ? 'on' : ''}" href="#settings" aria-label="Settings">${esc((C().me || 'You')[0])}</a>
+  <a class="me ${v === 'settings' ? 'on' : ''}" href="#settings" aria-label="Settings" title="Settings">${ic('gear')}</a>
   </div></header>`;
 }
 const dock = (extra = '') => `<div class="dock">${extra}<button class="logbtn" data-act="log"><span class="mic">${ic('mic')}</span>Log a chat <span class="kbd">Space</span></button></div>`;

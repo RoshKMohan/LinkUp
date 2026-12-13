@@ -275,3 +275,4 @@ input[type=date]{color-scheme:inherit}
 @media (max-width:640px){.logbtn .kbd{display:none}}
 .srow{flex-wrap:wrap;row-gap:12px}.srow>.grow{flex:1 1 150px;min-width:0}.srow>.act{margin-left:auto;flex:none}
 .ph{min-width:0}.ph>div{min-width:0}.hero{min-width:0}
+.me{background:var(--panel);color:var(--ink);box-shadow:var(--lift);transition:color .15s}.me:hover{color:var(--acc)}.me svg{width:20px;height:20px}.me.on{color:var(--acc);box-shadow:var(--lift),0 0 0 2px var(--acc)}
