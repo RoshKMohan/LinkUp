@@ -97,7 +97,7 @@ LINKUP has no servers and no database of its own. Here's what actually happens:
 When a new version comes out, LINKUP shows a small **"LINKUP 1.2 is ready"** banner. Click **Update** and you're on the new version. Your network stays exactly where it is; only the app changes. Nothing ever updates without your click, and you can go back to the version built into your copy from **Settings → Updates**.
 
 How it stays safe:
-- The app's code is published to npm as [`linkup-crm`](https://www.npmjs.com/package/linkup-crm), straight from this repository by a GitHub Action, with npm provenance so anyone can check where each version was built.
+- The app's code is published to npm as [`linkup-crm`](https://www.npmjs.com/package/linkup-crm), straight from this repository by a GitHub Action, with npm provenance so anyone can check where each version was built. The Action can only *stage* a version: nothing goes live until the maintainer approves it on npmjs.com with two-factor authentication.
 - Your copy reads the new version's details from a small file that never runs any code.
 - When you click Update, your copy saves each file's fingerprint. From then on your browser refuses any file that doesn't match it exactly.
 - If the code can't load for any reason, LINKUP falls back to the version built into your copy.

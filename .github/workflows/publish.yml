@@ -7,6 +7,8 @@ on:
     branches: [main]
     paths: ['package.json']
   workflow_dispatch:
+  schedule:
+    - cron: '17 */4 * * *'
 
 permissions:
   contents: read
@@ -14,7 +16,7 @@ permissions:
 
 jobs:
   publish:
-    if: github.repository == 'RoshKMohan/LinkUp'
+    if: github.repository == 'RoshKMohan/LinkUp' && github.event_name != 'schedule'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,13 +34,18 @@ jobs:
       - name: Check the code and write the update manifest
         if: steps.check.outputs.new == 'yes'
         run: node -c app/app.js && node scripts/make-manifest.js
-      # First release: uses the short-lived NPM_TOKEN secret.
-      # After that, npm's trusted publishing lets this workflow publish with no stored key at all.
-      - name: Publish to npm
+      # Staged publishing: this only puts the new version in npm's queue.
+      # Nothing goes live until Rosh approves it on npmjs.com with his two-factor code.
+      - name: Stage on npm for approval
         if: steps.check.outputs.new == 'yes'
-        run: npm publish --provenance --access public
+        run: npm stage publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-      - name: Tell jsDelivr there is a new version
-        if: steps.check.outputs.new == 'yes'
-        run: curl -fsS "https://purge.jsdelivr.net/npm/linkup-crm@latest/update.css" || true
+
+  # After a version is approved, jsDelivr can keep serving the old "latest" for a while.
+  # This asks it to refresh every few hours. It changes nothing on its own.
+  refresh-cdn:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -fsS "https://purge.jsdelivr.net/npm/linkup-crm@latest/update.css" || true
