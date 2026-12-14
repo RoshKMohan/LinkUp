@@ -6,6 +6,8 @@ const fixUrl = u => { u = String(u || '').trim(); if (u && !/^[a-z]+:/i.test(u) 
 const TAP = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'Tap' : 'Click';
 // split "id:a:b" from the end, so ids that contain ':' still work
 const cut = (s, n) => { const p = String(s).split(':'); return [p.slice(0, p.length - n).join(':'), ...p.slice(p.length - n)]; };
+// AI text: no em or en dashes in anything LINKUP writes for you
+const noDash = t => String(t == null ? '' : t).replace(/\s*[\u2014]\s*/g, ', ').replace(/\s+\u2013\s+/g, ', ').replace(/,\s*,/g, ',').trim();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
 const iso = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
@@ -122,7 +124,7 @@ function rebuild() {
     const o = { ...x };
     o.name = ((o.first || '') + ' ' + (o.last || '')).trim() || 'Unnamed';
     o.type = typeOf(o.position);
-    o.logs = (Array.isArray(o.logs) ? o.logs : []).slice().sort((a, b) => (b.at || 0) - (a.at || 0));
+    o.logs = (Array.isArray(o.logs) ? o.logs : []).slice().sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')) || (b.at || 0) - (a.at || 0));
     o.lc = (o.logs[0] && o.logs[0].date) || '';
     o.groups = Array.isArray(o.groups) ? o.groups : [];
     o.advice = Array.isArray(o.advice) ? o.advice : [];

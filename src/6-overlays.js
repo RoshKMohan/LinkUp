@@ -23,7 +23,16 @@ function sugg(q) {
   b.innerHTML = r.map(x => `<button class="row" style="padding:8px;border-radius:12px;text-align:left" data-pick="${esc(x.id)}">${av(x, 'xs')}<span><b style="font-weight:500">${esc(x.name)}</b> <span class="mute sm">${esc(roleLine(x))}</span></span></button>`).join('');
 }
 const splitName = n => { const p = String(n || '').trim().split(/\s+/); return { first: p[0] || '', last: p.slice(1).join(' ') }; };
-const findByName = n => { const k = String(n || '').trim().toLowerCase(); if (!k) return null; return S.all.find(x => x.name.toLowerCase() === k) || S.all.filter(x => x.name.toLowerCase().includes(k) || k.includes(x.name.toLowerCase())).sort((a, b) => b.warm - a.warm)[0] || null; };
+// a person by name: exact full names only, so "Omar Kimball" never lands on "Omar Kim".
+// A first name alone counts only when exactly one person you've talked to has it.
+const findByName = (n, co) => {
+  const k = String(n || '').trim().toLowerCase().replace(/\s+/g, ' '); if (!k) return null;
+  const ex = S.all.filter(x => x.name.toLowerCase() === k);
+  if (ex.length === 1) return ex[0];
+  if (ex.length > 1) { const c = String(co || '').trim().toLowerCase(); return (c && ex.find(x => (x.company || '').toLowerCase().includes(c))) || ex.slice().sort((a, b) => (b.lc || '').localeCompare(a.lc || '') || b.warm - a.warm)[0]; }
+  if (!k.includes(' ')) { const f = S.all.filter(x => (x.first || '').toLowerCase() === k && (x.logs.length || x.stage)); return f.length === 1 ? f[0] : null; }
+  return null;
+};
 async function think() {
   if (S.listening && S.dict) await S.dict.stop().catch(() => {});
   const raw = ($('#lt') || {}).value ? $('#lt').value.trim() : ''; if (!raw) { toast('Say or type a few words first.'); return; }
@@ -47,15 +56,15 @@ For "about", use only what the note says about the person you talked with; leave
 Turn relative dates like Friday into real dates from today. Never invent facts. No em dashes.
 The note:
 """${raw}"""`;
-  try { const out = await S.sample.json(prompt, { cache: false }); L.res = normRes(out, c); }
-  catch (e) { if (e && e.code === 'not_granted') S.sample = null; L.busy = false; rLog(); toast("Claude couldn't read that note. You can still save it as is."); return; }
+  try { const out = await S.sample.json(prompt, { cache: false }); if (S.log !== L) return; L.res = normRes(out, c); const R = L.res; if (R.kind !== 'group' && !R.summary && !R.actions.length && !R.person.name && !R.advice.length) throw new Error('empty'); }
+  catch (e) { if (e && e.code === 'not_granted') S.sample = null; if (S.log !== L) return; L.busy = false; rLog(); toast("Claude couldn't read that note. You can still save it as is."); return; }
   L.busy = false;
   if (L.res.kind === 'group' && L.res.group.name) { applyGroup(L.res.group); closeOv(); return; }
-  if (!L.id) { const m = findByName(L.res.person.name || typed); if (m) L.id = m.id; else L.newPerson = L.res.person.name ? L.res.person : typed ? { name: typed } : null; }
+  if (!L.id) { const m = findByName(L.res.person.name || typed, L.res.person.company); if (m) L.id = m.id; else L.newPerson = L.res.person.name ? L.res.person : typed ? { name: typed } : null; }
   rRes();
 }
 function normRes(o, c) {
-  o = o && typeof o === 'object' ? o : {}; const s = v => typeof v === 'string' ? v.trim() : '';
+  o = o && typeof o === 'object' ? o : {}; const s = v => typeof v === 'string' ? noDash(v) : '';
   if (typeof o.person === 'string') o.person = { name: o.person };
   return { kind: o.kind === 'group' ? 'group' : 'chat', person: { name: s(o.person && o.person.name), company: s(o.person && o.person.company), role: s(o.person && o.person.role) },
     group: { name: s(o.group && o.group.name), people: (o.group && Array.isArray(o.group.people) ? o.group.people : []).map(s).filter(Boolean) },
@@ -105,8 +114,8 @@ function saveRes() {
   const x = S.byId.get(id);
   if (r.about && Object.keys(r.about).length) { const base = (S.people[id] || {}).about || {}; const merged = { ...base }; Object.entries(r.about).forEach(([k, v]) => { if (!base[k]) merged[k] = v; else if (!base[k].toLowerCase().includes(v.toLowerCase())) merged[k] = base[k] + '. ' + v; }); savePerson(id, { about: merged }, true); }
   saveLog(id, { summary: $('#rs').value.trim() || L.text, raw: L.text, actions, mentions: r.mentions.map(m => m.name) }, { next, stage, advice: [...advice, ...(cur.advice || [])].slice(0, 12), groups: [...new Set([...(cur.groups || []), ...gids])] });
-  closeOv(); toast(next ? `Saved. Follow up with ${x ? x.first || x.name : 'them'} ${when(next).toLowerCase()}.` : 'Saved to the timeline.');
-  if (S.view !== 'person' && S.view !== 'setup') go('#p/' + id);
+  closeOv(); toast(next ? `Saved. Follow up with ${x ? x.first || x.name : 'them'} ${/^(Today|Tomorrow)$/.test(when(next)) ? when(next).toLowerCase() : 'on ' + when(next)}.` : 'Saved to the timeline.');
+  if (S.view === 'coffee' && S.arg === id) go(`#coffee/${id}/debrief`); else if (S.view !== 'person' && S.view !== 'setup') go('#p/' + id);
 }
 function addMention(i) {
   const L = S.log, m = L.res.mentions[i], x = L.id && S.byId.get(L.id), c = C(); const id = newId();
@@ -144,7 +153,7 @@ Use the tools to look people up before answering, and never invent people or fac
 Question: ${q}`, { cache: false, onText: ({ text }) => { if (aa.isConnected) aa.textContent = text; }, tools: [
         { name: 'find_people', description: "Search the user's network. All fields optional, case-insensitive partial matches. Returns total and up to 25 people, warmest and best goal match first.", inputSchema: { type: 'object', properties: { company: { type: 'string' }, role: { type: 'string', description: 'Words in their job title' }, name: { type: 'string' }, type: { type: 'string', enum: ['Recruiter', 'Product', 'Leader', 'Engineer', 'Student'] }, stage: { type: 'string' }, group: { type: 'string' }, onlyFit: { type: 'boolean' }, talkedTo: { type: 'boolean', description: 'Only people the user has logged a chat with' } } }, execute: i => find(i, seen) },
         { name: 'network_overview', description: 'Totals: size, how many fit the goal, top companies, pipeline counts, groups, follow-ups due this week.', inputSchema: { type: 'object', properties: {} }, execute: () => overview() }] });
-      if (aa.isConnected) aa.textContent = res.text || aa.textContent;
+      const at = noDash(res && res.text); if (!at) throw new Error('empty'); if (aa.isConnected) aa.textContent = at;
     } catch (e) { if (e && e.code === 'not_granted') S.sample = null; local(); }
   } else local();
   if (!aa.isConnected) return;
@@ -191,10 +200,12 @@ async function readShot(file) {
     const lim = S.sample && S.sample.limits ? await S.sample.limits() : null;
     if (!S.sample || (lim && !lim.images)) throw { code: 'no_images' };
     const o = await S.sample.json(`This is a screenshot of a professional profile, usually LinkedIn. Read only what is visible. Return JSON: {"name":"full name","role":"current job title","company":"current company","location":"","url":"profile URL if visible, else empty"}. Leave a field empty if you can't see it. Never guess.`, { images: [file], cache: false });
-    f = { name: String(o.name || '').trim(), role: String(o.role || '').trim(), company: String(o.company || '').trim(), url: /^https:\/\//.test(o.url || '') ? o.url : '' };
+    if (!S.add) return;
+    const g = o && typeof o === 'object' ? o : {};
+    f = { name: String(g.name || '').trim(), role: String(g.role || '').trim(), company: String(g.company || '').trim(), url: /^https:\/\//.test(g.url || '') ? g.url : '' };
     S.add.read = true;
   } catch (e) { toast(e && e.code === 'no_images' ? 'Reading screenshots needs LINKUP open in Claude. Type the details instead.' : "Couldn't read that screenshot. Type the details instead."); }
-  S.add.f = f; S.add.mode = 'form'; rAdd();
+  if (!S.add) return; S.add.f = f; S.add.mode = 'form'; rAdd();
 }
 function addSave() {
   const name = $('#afName').value.trim(); if (!name) { toast('Add their name first.'); return; }
@@ -213,6 +224,22 @@ function addSave() {
   const id = newId();
   savePerson(id, { ...splitName(name), position: $('#afRole').value.trim(), company: $('#afCo').value.trim(), url: fixUrl(u), src: 'manual', from, metAt: why ? why.slice(0, 160) : '', notes: '', groups: A.groups || [], logs: why ? [{ date: today(), at: Date.now(), summary: why, actions: [] }] : [] });
   closeOv(); toast(`Added ${splitName(name).first}.`); if (S.view !== 'setup') go('#p/' + id);
+}
+
+/* ---------- Rename or delete a group ---------- */
+function openRenameGroup(gid) {
+  const g = C().groups.find(x => x.id === gid); if (!g) return;
+  openOv(`<div class="sheet" role="dialog" aria-labelledby="rgh" style="max-width:480px"><div class="sheeth"><h2 id="rgh">Rename group</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
+  <form id="rgF" class="stack" style="gap:14px" data-gid="${esc(gid)}"><label class="field">Name<input id="rgName" value="${esc(g.name)}" autocomplete="off"></label><div class="row" style="justify-content:flex-end;gap:8px"><button type="button" class="btn" data-close>Cancel</button><button class="btn pri">Save</button></div></form></div>`, 'rgroup');
+  setTimeout(() => { const i = $('#rgName'); if (i) { i.focus(); i.select(); } }, 30);
+}
+function deleteGroup(gid) {
+  const g = C().groups.find(x => x.id === gid); if (!g) return; const who = S.all.filter(x => x.groups.includes(gid));
+  confirmBox(`Delete "${g.name}"?`, who.length ? `${plural(who.length, 'person is', 'people are')} in it. They stay in your network; only the group goes.` : 'Nobody is in it yet.', 'Delete group', true).then(ok => {
+    if (!ok) return;
+    who.forEach(x => savePerson(x.id, { groups: x.groups.filter(id => id !== gid) }, true));
+    S.pf.f = 'all'; saveCfg({ groups: C().groups.filter(x => x.id !== gid) }); toast(`Deleted ${g.name}.`);
+  });
 }
 
 /* ---------- New group ---------- */

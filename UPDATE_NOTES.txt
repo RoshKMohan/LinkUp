@@ -1,1 +1,1 @@
-Behind-the-scenes improvements to how LINKUP updates. Nothing else changes.
+Fixes from a full QA pass: light mode saving, name matching, Today and Coming up, groups you can rename and delete, steadier AI features.

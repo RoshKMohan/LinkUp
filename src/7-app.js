@@ -28,7 +28,7 @@ function render(scroll) {
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-theme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
@@ -45,7 +45,7 @@ D.addEventListener('click', e => {
   if (d.more) { S.pf[d.more] += 40; render(); return; }
   if (d.co) { S.pf.q = d.co; S.pf.f = 'all'; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
   if (d.gopen) { e.preventDefault(); S.pf.f = 'g:' + d.gopen; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
-  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && (!a.due || a.due <= addDays(today(), 2))) a.done = true; })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '' }); toast(`Done with ${x.first || x.name} for now.`); return; }
+  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) a.done = true; })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '' }); toast(`Done with ${x.first || x.name} for now.`); return; }
   if (d.snooze) { S.snzOpen = S.snzOpen === d.snooze ? null : d.snooze; render(); return; }
   if (d.snz) { const i = d.snz.lastIndexOf('|'); snoozeTo(d.snz.slice(0, i), d.snz.slice(i + 1)); return; }
   if (d.nudge) { e.preventDefault(); go('#coffee/' + encodeURIComponent(d.nudge) + '/reach'); return; }
@@ -61,7 +61,7 @@ D.addEventListener('click', e => {
   if (d.afrom) { syncAdd(); S.add.from = d.afrom; rAdd(); return; }
   if (d.gmore) { if (d.gmore === 'add') syncAdd(); S.gmore = S.gmore === d.gmore ? null : d.gmore; if (d.gmore === 'add') rAdd(); else render(); return; }
   if (d.agrp) { syncAdd(); const g = S.add.groups || []; S.add.groups = g.includes(d.agrp) ? g.filter(x => x !== d.agrp) : [...g, d.agrp]; rAdd(); return; }
-  if (d.theme) { D.documentElement.dataset.theme = d.theme; try { localStorage.setItem('linkup-theme', d.theme); } catch (er) {} render(); return; }
+  if (d.settheme) { D.documentElement.dataset.theme = d.settheme; try { localStorage.setItem('linkup-theme', d.settheme); } catch (er) {} render(); return; }
   if (d.dream) { const c = C(); const dr = list(c.dream); const k = d.dream.toLowerCase(); saveCfg({ dream: (dr.some(x => x.toLowerCase() === k) ? dr.filter(x => x.toLowerCase() !== k) : [...dr, d.dream]).join(', ') }); return; }
   if (d.rmco) { const c = C(), k = d.rmco.toLowerCase(); saveCfg({ companies: list(c.companies).filter(x => x.toLowerCase() !== k).join(', '), dream: list(c.dream).filter(x => x.toLowerCase() !== k).join(', ') }); return; }
   if (d.rmrole) { saveCfg({ roles: list(C().roles).filter(x => x !== d.rmrole).join(', ') }); return; }
@@ -76,7 +76,7 @@ D.addEventListener('click', e => {
   else if (a === 'rewho') { S.log.id = null; rLog(); }
   else if (a === 'mic') { if (!S.dict) return; S.log.text = ($('#lt') || {}).value || ''; if (S.listening) S.dict.stop().catch(() => {}); else S.dict.start().catch(err => { if (err && err.code === 'not_granted') { S.dict = null; rLog(); } else toast("Couldn't start the microphone."); }); }
   else if (a === 'think') think();
-  else if (a === 'plain') { (async () => { if (S.listening && S.dict) await S.dict.stop().catch(() => {}); const raw = $('#lt').value.trim(); if (!raw) { toast('Say or type a few words first.'); return; } let id = S.log.id; if (!id) { const n = ($('#lwho') || {}).value.trim(); if (!n) { toast('Add who this was with, or use Turn it into next steps.'); return; } const ex = findByName(n); id = ex && ex.name.toLowerCase() === n.toLowerCase() ? ex.id : newId(); if (!ex || id !== ex.id) { S.dbPeople[id] = { ...splitName(n), company: '', position: '', src: 'manual', logs: [] }; rebuild(); } } saveLog(id, { summary: raw, raw, actions: [] }); closeOv(); toast('Saved to the timeline.'); go('#p/' + id); })(); }
+  else if (a === 'plain') { (async () => { if (S.listening && S.dict) await S.dict.stop().catch(() => {}); const raw = $('#lt').value.trim(); if (!raw) { toast('Say or type a few words first.'); return; } let id = S.log.id; if (!id) { const n = ($('#lwho') || {}).value.trim(); if (!n) { toast('Add who this was with, or use Turn it into next steps.'); return; } const ex = findByName(n); id = ex && ex.name.toLowerCase() === n.toLowerCase() ? ex.id : newId(); if (!ex || id !== ex.id) { S.dbPeople[id] = { ...splitName(n), company: '', position: '', src: 'manual', logs: [] }; rebuild(); } } saveLog(id, { summary: raw, raw, actions: [] }); closeOv(); toast('Saved to the timeline.'); go(S.view === 'coffee' && S.arg === id ? `#coffee/${id}/debrief` : '#p/' + id); })(); }
   else if (a === 'saveres') saveRes();
   else if (a === 'reedit') { S.log.res = null; rLog(); }
   else if (a === 'ask') openAsk();
@@ -107,7 +107,9 @@ D.addEventListener('click', e => {
   else if (a === 'thanks') writeThanks(d.id);
   else if (a === 'copydraft') { const ta = $('#draftTxt'); if (!ta) return; navigator.clipboard.writeText(ta.value).then(() => toast('Copied. Paste it into LinkedIn or email.'), () => { ta.select(); toast('Press Ctrl+C to copy.'); }); }
   else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7) }); toast(`Marked as sent. LINKUP will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
-  else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; savePerson(d.id, { first: g('first').trim(), last: g('last').trim(), position: g('position').trim(), company: g('company').trim(), edited: true, url: fixUrl(g('url')) }); S.editP = null; toast('Details saved.'); render(); }
+  else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; const was = (S.byId.get(d.id) || {}).name || '', now = (g('first').trim() + ' ' + g('last').trim()).trim();
+    if (was && now && was.toLowerCase() !== now.toLowerCase()) S.all.forEach(y => { const p = S.people[y.id] || {}; const patch = {}; if ((p.from || '').toLowerCase() === was.toLowerCase()) patch.from = now; if (Array.isArray(p.logs) && p.logs.some(l => (l.mentions || []).some(m => String(m).toLowerCase() === was.toLowerCase()))) patch.logs = p.logs.map(l => ({ ...l, mentions: (l.mentions || []).map(m => String(m).toLowerCase() === was.toLowerCase() ? now : m) })); if (Object.keys(patch).length) savePerson(y.id, patch, true); });
+    savePerson(d.id, { first: g('first').trim(), last: g('last').trim(), position: g('position').trim(), company: g('company').trim(), edited: true, url: fixUrl(g('url')) }); S.editP = null; toast('Details saved.'); render(); }
   else if (a === 'delp') { const x = S.byId.get(d.id); confirmBox(`Delete ${x.name}?`, 'Their notes and chat history go too.', 'Delete', true).then(ok => { if (ok) { removePerson(d.id); toast('Deleted.'); go('#people'); } }); }
   else if (a === 'savegoal') saveGoalInput();
   else if (a === 'requested') { if (!(S.cfg && S.cfg.requested)) saveCfg({ requested: today() }); }
@@ -125,6 +127,8 @@ D.addEventListener('click', e => {
   else if (a === 'updcheck') checkUpdate(true);
   else if (a === 'updback') updBack();
   else if (a === 'updlater') { try { localStorage.setItem('linkup-later', updState().latest ? updState().latest.v : ''); } catch (e) {} render(); }
+  else if (a === 'grename') openRenameGroup(S.pf.f.slice(2));
+  else if (a === 'gdelete') deleteGroup(S.pf.f.slice(2));
   else if (a === 'editp') { S.editP = d.id || null; render(); }
   else if (a === 'editfrom') { S.editFrom = d.id; render(); setTimeout(() => { const i = $('[data-from]'); if (i) { i.focus(); i.select(); } }, 30); }
   else if (a === 'goalnext') { saveGoalInput(); saveCfg({ setup: true }); }
@@ -163,12 +167,13 @@ D.addEventListener('submit', e => {
   else if (f.id === 'askF') ask($('#askQ').value);
   else if (f.id === 'addCo' || f.id === 'addCo2') { const i = $(f.id === 'addCo' ? '#coIn' : '#coIn2'); const v = i.value.trim(); if (!v) return; saveGoalInput(); const all = list(C().companies); if (!all.some(x => x.toLowerCase() === v.toLowerCase())) saveCfg({ companies: [...all, v].join(', ') }); }
   else if (f.id === 'addRole') { const v = $('#roleIn').value.trim(); if (v) saveCfg({ roles: [...list(C().roles), v].join(', ') }); }
+  else if (f.id === 'rgF') { const n = $('#rgName').value.trim(), gid = f.dataset.gid; if (!n) return; const c = C(); if (c.groups.some(g => g.id !== gid && g.name.toLowerCase() === n.toLowerCase())) { toast('You already have a group with that name.'); return; } saveCfg({ groups: c.groups.map(g => g.id === gid ? { ...g, name: n.slice(0, 120) } : g) }); closeOv(); toast('Renamed.'); }
   else if (f.id === 'ngF') { const n = $('#ngName').value.trim(); if (!n) return; const c = C(); if (c.groups.some(g => g.name.toLowerCase() === n.toLowerCase())) { toast('You already have that group.'); return; } saveCfg({ groups: [...c.groups, { id: 'g' + Date.now().toString(36), name: n, shape: ['c', 's', 'l', 's2', 'c2'][c.groups.length % 5] }] }); closeOv(); toast(`Made ${n}. Add people from their page, or say "Put Sam in ${n}".`); }
 });
 D.addEventListener('keydown', e => {
   const typing = /INPUT|TEXTAREA|SELECT/.test((D.activeElement || {}).tagName) || (D.activeElement || {}).isContentEditable;
   if (e.key === 'Escape' && S.ov) { closeOv(); return; }
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openAsk(); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S.ov && S.ov !== 'ask') { toast('Finish or close this first, then ask.'); return; } openAsk(); return; }
   if (typing || S.ov) return;
   if (e.key === ' ' && S.view !== 'setup' && !(e.target && e.target.closest && e.target.closest('button,a,select,summary,[role=button]'))) { e.preventDefault(); openLog(S.view === 'person' ? S.arg : null); }
   else if (e.key === '/' && S.view === 'people') { e.preventDefault(); const q = $('#pq'); if (q) q.focus(); }
@@ -287,3 +292,10 @@ function snoozeTo(id, date) {
 ['change', 'input'].forEach(ev => D.addEventListener(ev, e => { const t = e.target; if (t && t.dataset && t.dataset.snzpick && /^\d{4}-\d\d-\d\d$/.test(t.value) && S.snzOpen) snoozeTo(t.dataset.snzpick, t.value); }));
 D.addEventListener('click', e => { if (S.snzOpen && !e.target.closest('.snzwrap')) { S.snzOpen = null; render(); } });
 D.addEventListener('keydown', e => { if (e.key === 'Escape' && S.snzOpen) { S.snzOpen = null; render(); } });
+
+// Enter saves the Add person form (not inside the notes box), and the "who introduced you" field
+D.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.shiftKey || !e.target) return;
+  if (['afName', 'afRole', 'afCo', 'afUrl', 'afFrom'].includes(e.target.id)) { const b = $('[data-act="addsave"]'); if (b) { e.preventDefault(); b.click(); } }
+  else if (e.target.dataset && e.target.dataset.from) { e.preventDefault(); e.target.blur(); }
+});

@@ -86,24 +86,27 @@ async function draftMsg(id, tone) {
 Write a ${ch === 'email' ? 'short email (include a one-line subject first, as "Subject: ...")' : 'LinkedIn message under 600 characters'} from me to ${x.first || x.name} asking for a 20-minute chat.
 ${x.from ? 'Open with the intro from ' + x.from + '.' : ''} Give one specific reason I picked them. Make one small ask with a time limit. Warm, plain, confident. No flattery clichés, no em dashes.${tone ? ' Make it ' + tone.toLowerCase() + ' than this earlier draft: """' + (cc.draft || '') + '"""' : ''}
 Sign it with my first name if you know it, otherwise leave the sign-off as just "Thanks,". Return only the message.`, { cache: false });
-    cc.draft = r.text.trim();
+    const dt = noDash(r && r.text); if (!dt) throw new Error('empty'); cc.draft = dt;
   } catch (e) { if (e && e.code === 'not_granted') S.sample = null; toast("Couldn't draft right now."); }
   cc.busy = false; render();
 }
 async function buildPlan(id) {
   const x = S.byId.get(id); if (!x || !S.sample) return; const cc = S.cc[id] || (S.cc[id] = {}); cc.busy = true; render();
   try {
-    const o = await S.sample.json(`${ccContext(x)}
+    let o = await S.sample.json(`${ccContext(x)}
 I have a coffee chat coming up with ${x.name}. Build my game plan. Use only what is known above plus widely known public facts about their company; never invent personal facts about them. If I listed what they have been up to lately, work it into the facts and one question, without repeating it word for word.
 Return JSON: {"facts":["3 short facts about who they are and what matters to them"],"common":["0 to 2 short things we have in common, only if known"],"story":"my 30-second story tailored to them, first person, under 70 words","questions":[{"q":"question","why":"what it tells me, under 8 words"}],"ask":"the one ask to make at the end, as I would say it"}
 Give 5 questions, best first, the last one asking who else I should talk to. No em dashes.`, { cache: false });
-    cc.plan = { facts: (o.facts || []).slice(0, 3).map(String), common: (o.common || []).slice(0, 2).map(String), story: String(o.story || ''), questions: (o.questions || []).slice(0, 5).map(q => ({ q: String(q.q || q), why: String(q.why || '') })), ask: String(o.ask || '') };
+    o = o && typeof o === 'object' ? o : {}; const str = v => typeof v === 'string' ? noDash(v) : '';
+    const plan = { facts: arr(o.facts).map(str).filter(Boolean).slice(0, 3), common: arr(o.common).map(str).filter(Boolean).slice(0, 2), story: str(o.story), questions: arr(o.questions).map(q => typeof q === 'string' ? { q: noDash(q), why: '' } : q && typeof q === 'object' ? { q: str(q.q), why: str(q.why) } : null).filter(q => q && q.q).slice(0, 5), ask: str(o.ask) };
+    if (!plan.facts.length && !plan.questions.length && !plan.story) throw new Error('empty plan');
+    cc.plan = plan;
   } catch (e) { if (e && e.code === 'not_granted') S.sample = null; toast("Couldn't build the plan right now."); }
   cc.busy = false; render();
 }
 async function writeThanks(id) {
   const x = S.byId.get(id); if (!x || !S.sample) return; const cc = S.cc[id] || (S.cc[id] = {}); cc.busy = true; render();
-  try { const r = await S.sample(`${ccContext(x)}\nWrite a short thank-you message to ${x.first} for today's chat. Mention one specific thing from our latest conversation, and any intro or next step they offered. Under 400 characters, warm and plain, no em dashes. Return only the message.`, { cache: false, modelTier: 'quick' }); cc.thanks = r.text.trim(); }
+  try { const r = await S.sample(`${ccContext(x)}\nWrite a short thank-you message to ${x.first} for today's chat. Mention one specific thing from our latest conversation, and any intro or next step they offered. Under 400 characters, warm and plain, no em dashes. Return only the message.`, { cache: false, modelTier: 'quick' }); const tt = noDash(r && r.text); if (!tt) throw new Error('empty'); cc.thanks = tt; }
   catch (e) { if (e && e.code === 'not_granted') S.sample = null; toast("Couldn't write it right now."); }
   cc.busy = false; render();
 }
@@ -123,9 +126,10 @@ No em dashes. Do not invent anything the text does not say.
 <<<FOUND>>>
 ${raw}
 <<<END FOUND>>>`, { cache: false });
-    if (!o || o.match === false) toast("That doesn't look like it's about " + (x.first || x.name) + '. Nothing was added.');
+    if (o && o.match === false) toast("That doesn't look like it's about " + (x.first || x.name) + '. Nothing was added.');
     else {
-      const recent = { raw, summary: arr(o.summary).slice(0, 3).map(String), points: arr(o.points).slice(0, 2).map(String), question: o.question && o.question.q ? { q: String(o.question.q), why: String(o.question.why || '') } : null, at: today() };
+      const recent = { raw, summary: arr(o.summary).filter(v => typeof v === 'string').slice(0, 3).map(noDash), points: arr(o.points).filter(v => typeof v === 'string').slice(0, 2).map(noDash), question: o.question && typeof o.question.q === 'string' ? { q: noDash(o.question.q), why: noDash(o.question.why || '') } : null, at: today() };
+      if (!recent.summary.length) throw new Error('empty');
       cc.recentDraft = ''; cc.recentEdit = false;
       await savePerson(id, { recent }, true);
       toast(cc.plan ? 'Added. ' + TAP + ' Redo plan to work it into your game plan.' : 'Added to your prep.');

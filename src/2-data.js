@@ -93,8 +93,21 @@ async function writeNetwork(rows) {
     S.dbChunks = ch.map((r, n) => ({ id: 'c' + n, n, rows: r })); rebuild(); render();
     for (let n = 0; n < ch.length; n++) { if (ch.length > 1) toast(`Saving ${num(Math.min((n + 1) * size, rows.length))} of ${num(rows.length)}…`, true); await put('net/c' + n, { n, rows: ch[n], at: Date.now() }); }
     for (const id of old) if (!S.dbChunks.some(c => c.id === id)) await del('net/' + id);
+    await mergeManual(rows);
     await saveCfg({ sample: false, imported: today(), count: rows.length, setup: true });
   } finally { unbusy(); rebuild(); render(); }
+}
+// people you added by hand before importing: if exactly one LinkedIn connection has the same name, they become one person
+async function mergeManual(rows) {
+  const by = new Map(); rows.forEach(r => { const k = ((r[1] || '') + ' ' + (r[2] || '')).trim().toLowerCase(); if (k) by.set(k, by.has(k) ? null : r); });
+  for (const id of Object.keys(S.dbPeople)) {
+    const p = S.dbPeople[id]; if (!p || p.src !== 'manual' || p.sample) continue;
+    const r = by.get(((p.first || '') + ' ' + (p.last || '')).trim().toLowerCase()); if (!r || S.dbPeople[r[0]]) continue;
+    const merged = { ...p, src: 'li', connected: r[7] || p.connected || '', url: p.url || r[3] || '', company: p.company || r[5] || '', position: p.position || r[6] || '', edited: !!(p.company || p.position) };
+    S.dbPeople[r[0]] = merged; delete S.dbPeople[id];
+    await put('people/' + r[0], merged); await del('people/' + id);
+  }
+  rebuild();
 }
 
 /* sample network: made-up people for trying LINKUP */
@@ -176,9 +189,10 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.1.1', RELEASED = 'December 2026';
+const VERSION = '1.1.2', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
+  if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
   const cfg = { ...(S.cfg || {}) }; delete cfg.movedPrivate;
   const data = { app: 'LINKUP', format: 1, version: VERSION, exported: new Date().toISOString(), cfg, rows: S.dbChunks.flatMap(c => c.rows || []), people: S.dbPeople };
   try { await S.dl.save({ filename: 'linkup-backup-' + today() + '.json', data: JSON.stringify(data) }); toast('Backup saved. Keep it somewhere safe.'); } catch (e) { if (e && e.code !== 'declined') toast("Couldn't save the file here."); }

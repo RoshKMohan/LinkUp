@@ -42,6 +42,7 @@ function vToday() {
   const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : 'Time to follow up');
   const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : x.stage === 'Reached out' || x.stage === 'Shortlist' || !x.logs.length ? ['Draft message', `#coffee/${x.id}/reach`] : ['Draft message', `#coffee/${x.id}/reach`];
   const start0 = !due.length && !inMotion;
+  const comingUp = later.length ? `<h2 class="h3" style="margin:28px 0 0;padding-bottom:6px">Coming up</h2>${later.map(x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute">${zz(x) ? '<span class="zzz" title="Snoozed">zzz</span> ' : ''}${esc(when(x.next))}</span></a>`).join('')}` : '';
   const firsts = recon.length ? recon : A.filter(x => x.fit && !x.stage).sort((a, b) => b.score - a.score).slice(0, 3);
   const start = start0 || (!due.length && inMotion < 3 && firsts.length > 0);
   const missing = noCo().length, setupTasks = [
@@ -74,7 +75,8 @@ function vToday() {
       ${firsts.map((x, i) => `<div class="trow rv" style="animation-delay:${(.12 + i * .08).toFixed(2)}s"><a href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
         <div class="t"><a class="r" href="#p/${esc(x.id)}">${esc(x.name)}</a><p class="mute" style="margin-top:3px">${esc(roleLine(x))}${x.why.length ? ' · ' + esc(x.why.join(', ')) : ''}</p></div><span></span>
         <div class="row" style="gap:6px"><a class="btn ${i === 0 ? 'pri' : ''}" href="#coffee/${esc(x.id)}/reach">Reach out</a><button class="ib" data-shortlist="${esc(x.id)}" aria-label="Add ${esc(x.name)} to your shortlist" title="Add to shortlist">${ic('plus')}</button></div></div>`).join('')}` : ''}
-      <div class="cardh" style="${firsts.length ? 'margin-top:22px' : ''}"><h2>${firsts.length ? 'Then' : 'Get set up'}</h2><span class="mute">A few minutes each</span></div>
+      ${comingUp}
+      <div class="cardh" style="${firsts.length || comingUp ? 'margin-top:22px' : ''}"><h2>${firsts.length ? 'Then' : 'Get set up'}</h2><span class="mute">A few minutes each</span></div>
       ${setupTasks.map(([icn, t1, t2, btn]) => `<div class="row srow" style="gap:14px;padding:14px 0;border-top:1px solid var(--line)"><span class="ib" aria-hidden="true">${ic(icn)}</span><span class="grow stack"><span style="font-weight:500">${t1}</span><span class="mute sm">${t2}</span></span><span class="act">${btn}</span></div>`).join('')}
     </section>` : `<section class="card colMain" style="padding:10px 28px 18px" aria-label="Today">
       <div class="cardh"><h2>Today</h2><span class="mute">${due.length ? "Clear these and you're done" : 'Nothing due'}</span></div>
@@ -85,16 +87,17 @@ function vToday() {
         <div class="row" style="gap:6px"><a class="btn ${i === 0 ? 'pri' : ''}" href="${ah}">${al}</a>
         <button class="ib" data-done="${esc(x.id)}" aria-label="Mark done">${ic('check')}</button><span class="snzwrap"><button class="ib" data-snooze="${esc(x.id)}" aria-label="Snooze" title="Snooze" aria-expanded="${S.snzOpen === x.id}">${ic('snooze')}</button>${S.snzOpen === x.id ? snzMenu(x) : ''}</span></div></div>`; }).join('')
       : `<div class="trow"><p class="mute">No follow-ups due. Log a chat or reach out to someone worth reconnecting with.</p></div>`}
-      ${later.length ? `<h2 class="h3" style="margin:28px 0 0;padding-bottom:6px">Coming up</h2>${later.map(x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute">${zz(x) ? '<span class="zzz" title="Snoozed">zzz</span> ' : ''}${esc(when(x.next))}</span></a>`).join('')}` : ''}
+      ${comingUp}
       <p class="mute row" style="gap:8px;padding:16px 0 4px;border-top:1px solid var(--line)">${ic('check')}That's everything for now.</p>
     </section>`}
     <aside class="colSide">
+      ${!start && !c.imported && !c.sample && !S.viewOnly ? `<div class="card pad"><h2 class="h3">Bring in your LinkedIn file</h2><p class="mute" style="margin:4px 0 12px">When LinkedIn's email arrives, drop the zip in. People you've added stay, and anyone already here is matched up.</p><button class="btn sm" data-act="import">${ic('down')} Import</button></div>` : ''}
       ${inMotion ? `<a class="card pad" href="#pipeline" style="text-decoration:none;display:block">
         <h2 class="h3">${plural(inMotion, 'person', 'people')} in motion</h2>
         <div class="row" style="gap:3px;margin:14px 0 6px;height:8px" aria-hidden="true">${stages.map(s => `<span style="flex:${s.n || .3};height:8px;border-radius:4px;background:${ramp[Math.min(s.i, 4)]}"></span>`).join('')}</div>
         ${stages.map((s, i) => `<div class="row" style="gap:10px;padding:8px 0;border-top:${i ? '1px solid var(--line)' : 'none'}"><span style="width:8px;height:8px;border-radius:50%;background:${ramp[Math.min(s.i, 4)]}"></span><span class="grow">${esc(s.s)}</span><span style="${i === stages.length - 1 ? 'font-weight:600' : ''}">${s.n}</span></div>`).join('')}
       </a>` : ''}
-      ${recon.length && !start ? `<div class="card" style="padding:24px 24px 12px"><h2 class="h3">Worth reconnecting</h2><p class="mute" style="margin:2px 0 8px">Fit your goal, never talked.</p>
+      ${recon.length && !start ? `<div class="card" style="padding:24px 24px 12px"><h2 class="h3">Worth reaching out to</h2><p class="mute" style="margin:2px 0 8px">Fit your goal, never talked.</p>
       ${recon.map(x => `<a class="sidelink" href="#p/${esc(x.id)}">${av(x, 's')}<span class="stack grow" style="min-width:0"><span style="font-weight:500">${esc(x.name)}</span><span class="mute ellip">${esc(roleLine(x))}</span></span>${ic('right', 'faint')}</a>`).join('')}</div>` : ''}
     </aside>
   </div>
@@ -163,7 +166,7 @@ function vPeople() {
   <label class="search" style="margin-top:${noCo().length > 20 ? 16 : 40}px">${ic('search', 'faint')}<span class="sr">Find a person</span><input id="pq" value="${esc(S.pf.q)}" placeholder="Find a name, a company, or what you talked about" autocomplete="off"><span class="kbd">/</span></label>
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center" role="group" aria-label="Show"><span class="mute" style="margin-right:4px">Show</span>${chips.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="${esc(FDESC[k])}">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}</div>
   ${gchips.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center" role="group" aria-label="Your groups"><span class="mute" style="margin-right:4px">Groups</span>${gShown.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="People in your ${esc(l)} group">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}${gchips.length > gShown.length ? `<a class="chip" href="#groups" style="text-decoration:none">All groups</a>` : ''}</div>` : ''}
-  <p class="mute sm" style="margin-top:8px">${esc(FDESC[S.pf.f] || (S.pf.f.startsWith('g:') ? 'Everyone in this group.' : FDESC.all))}</p>
+  <p class="mute sm row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${esc(FDESC[S.pf.f] || (S.pf.f.startsWith('g:') ? 'Everyone in this group.' : FDESC.all))}${S.pf.f.startsWith('g:') && !S.viewOnly ? `<button class="btn sm" data-act="grename">Rename group</button><button class="btn sm" data-act="gdelete">Delete group</button>` : ''}</p>
   <div class="cols" style="margin-top:28px">
     <section class="card colMain ptable" aria-label="People">
       <div class="pgrid phead"><span>Person</span><span class="hide-s">How you know them</span><span class="hide-s">Last talked</span><span>Warmth</span></div>
