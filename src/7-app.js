@@ -3,7 +3,7 @@ function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function route() {
   const h = (location.hash || '').slice(1); const [v, a, b] = h.split('/');
   const map = { today: 'today', people: 'people', groups: 'groups', pipeline: 'pipeline', p: 'person', goal: 'goal', settings: 'settings', setup: 'setup', coffee: 'coffee', fill: 'fill', keep: 'keep' };
-  S.view = map[v] || 'today'; S.arg = ''; try { S.arg = a ? decodeURIComponent(a) : ''; } catch (e) { S.arg = a || ''; } S.arg2 = b || '';
+  S.view = map[v] || 'today'; if (['today', 'people', 'groups', 'pipeline'].includes(S.view)) S.backTo = S.view; S.arg = ''; try { S.arg = a ? decodeURIComponent(a) : ''; } catch (e) { S.arg = a || ''; } S.arg2 = b || '';
   if (!h && S.loaded && !S.all.length && !(S.cfg && S.cfg.setup)) { S.view = 'setup'; if (S.cfg && S.cfg.requested) S.arg = '5'; }
   render(true);
 }
@@ -28,7 +28,7 @@ function render(scroll) {
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-theme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-theme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
@@ -45,8 +45,9 @@ D.addEventListener('click', e => {
   if (d.more) { S.pf[d.more] += 40; render(); return; }
   if (d.co) { S.pf.q = d.co; S.pf.f = 'all'; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
   if (d.gopen) { e.preventDefault(); S.pf.f = 'g:' + d.gopen; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
-  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && (!a.due || a.due <= addDays(today(), 2))) a.done = true; })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '' }); toast(`Done with ${x.first || x.name} for now.`); return; }
-  if (d.snooze) { const x = S.byId.get(d.snooze); savePerson(d.snooze, { next: addDays(today(), 1) }); toast(`${x ? x.first : 'They'}'ll be back tomorrow.`); return; }
+  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && (!a.due || a.due <= addDays(today(), 2))) a.done = true; })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '' }); toast(`Done with ${x.first || x.name} for now.`); return; }
+  if (d.snooze) { S.snzOpen = S.snzOpen === d.snooze ? null : d.snooze; render(); return; }
+  if (d.snz) { const i = d.snz.lastIndexOf('|'); snoozeTo(d.snz.slice(0, i), d.snz.slice(i + 1)); return; }
   if (d.nudge) { e.preventDefault(); go('#coffee/' + encodeURIComponent(d.nudge) + '/reach'); return; }
   if (d.stage !== undefined && d.id) { savePerson(d.id, { stage: d.stage }); return; }
   if (d.adone) { const [id, i, j] = cut(d.adone, 2); const cur = S.people[id] || seed(id); const logs = JSON.parse(JSON.stringify(cur.logs || [])); const x = S.byId.get(id); const real = x.logs[+i]; const li = logs.findIndex(l => l.at === real.at); if (li >= 0 && logs[li].actions[+j]) { logs[li].actions[+j].done = true; savePerson(id, { logs }); toast('Nice. Marked done.'); } return; }
@@ -58,6 +59,7 @@ D.addEventListener('click', e => {
   if (d.addm !== undefined) { addMention(+d.addm); return; }
   if (d.askq) { $('#askQ').value = d.askq; ask(d.askq); return; }
   if (d.afrom) { syncAdd(); S.add.from = d.afrom; rAdd(); return; }
+  if (d.gmore) { if (d.gmore === 'add') syncAdd(); S.gmore = S.gmore === d.gmore ? null : d.gmore; if (d.gmore === 'add') rAdd(); else render(); return; }
   if (d.agrp) { syncAdd(); const g = S.add.groups || []; S.add.groups = g.includes(d.agrp) ? g.filter(x => x !== d.agrp) : [...g, d.agrp]; rAdd(); return; }
   if (d.theme) { D.documentElement.dataset.theme = d.theme; try { localStorage.setItem('linkup-theme', d.theme); } catch (er) {} render(); return; }
   if (d.dream) { const c = C(); const dr = list(c.dream); const k = d.dream.toLowerCase(); saveCfg({ dream: (dr.some(x => x.toLowerCase() === k) ? dr.filter(x => x.toLowerCase() !== k) : [...dr, d.dream]).join(', ') }); return; }
@@ -117,6 +119,7 @@ D.addEventListener('click', e => {
   else if (a === 'howcopy') openHowCopy();
   else if (a === 'sharp') { S.sharp = true; render(); }
   else if (a === 'editp') { S.editP = d.id || null; render(); }
+  else if (a === 'editfrom') { S.editFrom = d.id; render(); setTimeout(() => { const i = $('[data-from]'); if (i) { i.focus(); i.select(); } }, 30); }
   else if (a === 'goalnext') { saveGoalInput(); saveCfg({ setup: true }); }
   else if (a === 'finishsetup') { saveGoalInput(); saveCfg({ setup: true }); }
 });
@@ -145,7 +148,7 @@ D.addEventListener('change', e => {
 D.addEventListener('focusout', e => {
   const t = e.target;
   if (t.dataset && t.dataset.notes) { const x = S.byId.get(t.dataset.notes); if (x && (x.notes || '') !== t.value) savePerson(t.dataset.notes, { notes: t.value }, true); }
-  if (t.dataset && t.dataset.from !== undefined && t.dataset.from) { const x = S.byId.get(t.dataset.from); if (x && (x.from || '') !== t.value.trim()) savePerson(t.dataset.from, { from: t.value.trim() }); }
+  if (t.dataset && t.dataset.from !== undefined && t.dataset.from) { const x = S.byId.get(t.dataset.from); S.editFrom = null; if (x && (x.from || '') !== t.value.trim()) savePerson(t.dataset.from, { from: t.value.trim() }); else render(); }
 });
 D.addEventListener('submit', e => {
   e.preventDefault(); const f = e.target;
@@ -267,3 +270,13 @@ D.addEventListener('keydown', e => {
   const b = $('[data-need]'); e.preventDefault();
   if (b) b.click(); else e.target.blur();
 });
+
+function snoozeTo(id, date) {
+  const x = S.byId.get(id); S.snzOpen = null; if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+  if (!x || !/^\d{4}-\d\d-\d\d$/.test(date)) { render(); return; }
+  savePerson(id, { next: date, snz: date });
+  toast(`${x.first || 'They'}'ll be back ${date === addDays(today(), 1) ? 'tomorrow' : fmtD(date)}.`);
+}
+['change', 'input'].forEach(ev => D.addEventListener(ev, e => { const t = e.target; if (t && t.dataset && t.dataset.snzpick && /^\d{4}-\d\d-\d\d$/.test(t.value) && S.snzOpen) snoozeTo(t.dataset.snzpick, t.value); }));
+D.addEventListener('click', e => { if (S.snzOpen && !e.target.closest('.snzwrap')) { S.snzOpen = null; render(); } });
+D.addEventListener('keydown', e => { if (e.key === 'Escape' && S.snzOpen) { S.snzOpen = null; render(); } });

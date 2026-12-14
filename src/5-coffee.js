@@ -28,7 +28,7 @@ function vCoffee(id, stage) {
   const x = S.byId.get(id); if (!x) return vPerson(id);
   const cur = Math.max(0, COFFEE.indexOf(stage)); const st = COFFEE[cur];
   const tracker = `<div class="seg" role="list" aria-label="Coffee chat stages" style="border-radius:999px">${CNAMES.map((n, i) => `<a role="listitem" href="#coffee/${esc(x.id)}/${COFFEE[i]}" class="${i === cur ? 'on' : ''}" style="border-radius:999px;display:flex;align-items:center;gap:7px" ${i === cur ? 'aria-current="step"' : ''}><span style="width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:${i === cur ? 'var(--acc)' : i < cur ? 'var(--accSoft)' : 'var(--track)'};color:${i === cur ? 'var(--accInk)' : i < cur ? 'var(--acc)' : 'var(--faint)'}">${i < cur ? '✓' : i + 1}</span>${n}</a>`).join('')}</div>`;
-  const top = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:16px"><a href="#p/${esc(x.id)}" class="row mute" style="gap:10px;text-decoration:none">${av(x, 'xs')}${esc(x.name)} <span aria-hidden="true">/</span> <span style="color:var(--ink)">Coffee chat</span></a>${tracker}</div>`;
+  const top = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:16px"><a href="#p/${esc(x.id)}" class="row mute" style="gap:6px;text-decoration:none">${ic('left')}${esc(x.name)}</a>${tracker}</div>`;
   const cc = S.cc[x.id] || (S.cc[x.id] = {});
   let body = '';
   if (st === 'reach') {

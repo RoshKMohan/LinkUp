@@ -11,7 +11,7 @@ const wordmark = (cls = '') => `<span class="${cls}" aria-label="LINKUP">${'LINK
 
 const localNote = () => S.viewOnly && S.loaded ? `<div class="localnote">${ic('lock')}This is a shared LINKUP, so nothing you add here is saved. To get your own: click <b>⋯</b> next to "LINKUP" at the top left, then <b>Duplicate</b>.</div>` : S.local && S.loaded ? `<div class="localnote">${ic('lock')}You're not signed in to Claude, so nothing will be saved. <a href="https://claude.ai/login" target="_blank" rel="noopener">Sign in</a>, then open this link again.</div>` : '';
 function header() {
-  const v = S.view, nav = [['today', 'Today'], ['people', 'People'], ['pipeline', 'Pipeline']];
+  const v = S.view, nav = [['today', 'Today'], ['pipeline', 'Pipeline'], ['people', 'People']];
   const onP = ['people', 'groups', 'person', 'coffee'].includes(v);
   return localNote() + `<header class="top"><div class="in">
   <a class="brand" href="#today">${MARK}<span>LINKUP</span></a>
@@ -28,8 +28,9 @@ const dock = (extra = '') => `<div class="dock">${extra}<button class="logbtn" d
 function vToday() {
   const A = S.all, c = C(), t = today();
   if (!A.length) return emptyNet();
-  const due = A.filter(x => x.next && x.next <= addDays(t, 2) && !x.snoozed).sort((a, b) => a.next < b.next ? -1 : a.next > b.next ? 1 : b.score - a.score).slice(0, 5);
-  const later = A.filter(x => x.next && x.next > addDays(t, 2) && x.next <= addDays(t, 9)).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 4);
+  const zz = x => x.snz && x.snz > t;
+  const due = A.filter(x => x.next && x.next <= addDays(t, 2) && !zz(x)).sort((a, b) => a.next < b.next ? -1 : a.next > b.next ? 1 : b.score - a.score).slice(0, 5);
+  const later = A.filter(x => x.next && ((x.next > addDays(t, 2) && x.next <= addDays(t, 9)) || zz(x))).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 6);
   const wk = (() => { const d = toD(t); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(mon); })();
   const chats = A.reduce((n, x) => n + x.logs.filter(l => l.date >= wk).length, 0), goalN = c.weekly || 5;
   const days = [0, 1, 2, 3, 4].map(i => { const d = addDays(wk, i); return { l: 'MTWTF'[i], on: A.some(x => x.logs.some(l => l.date === d)) }; });
@@ -39,7 +40,7 @@ function vToday() {
   const ramp = ['var(--rule)', 'var(--faint)', 'var(--mute)', 'var(--ink)', 'var(--ink)'];
   const recon = A.filter(x => x.fit && !x.logs.length).sort((a, b) => b.score - a.score).slice(0, 3);
   const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : 'Time to follow up');
-  const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : x.stage === 'Reached out' || x.stage === 'Shortlist' || !x.logs.length ? ['Draft a nudge', `#coffee/${x.id}/reach`] : ['Draft a note', `#coffee/${x.id}/reach`];
+  const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : x.stage === 'Reached out' || x.stage === 'Shortlist' || !x.logs.length ? ['Draft message', `#coffee/${x.id}/reach`] : ['Draft message', `#coffee/${x.id}/reach`];
   const start = !due.length && !inMotion;
   const firsts = recon.length ? recon : A.filter(x => x.fit && !x.stage).sort((a, b) => b.score - a.score).slice(0, 3);
   const missing = noCo().length, setupTasks = [
@@ -55,6 +56,8 @@ function vToday() {
       <p class="eyebrow">${esc(longDate())}</p>
       <h1 class="h1">${due.length ? `${due.length === 1 ? '1 person needs' : due.length + ' people need'}<br>you today.` : start ? (firsts.length && A.length > 20 ? `${num(A.length)} people are in.<br><span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up.<br><span class="soft">Here's where to start.</span>`) : `You're caught up.<br><span class="soft">Nice work.</span>`}</h1>
       <p class="lede" style="margin-top:20px">${goalLine}</p>
+      ${S.viewOnly ? '' : `<div class="row" style="gap:10px;margin-top:22px;flex-wrap:wrap"><button class="btn" data-act="add">${ic('plus')} Add a person</button><button class="btn" data-act="log">${ic('mic')} Log a chat</button></div>
+      <p class="mute sm" style="margin-top:10px">Just met someone? Log a chat adds them and your notes in one go.</p>`}
     </div>
     <div class="card ring">
       <svg width="88" height="88" viewBox="0 0 96 96" role="img" aria-label="${chats} of ${goalN} coffee chats this week"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--track)" stroke-width="7"/>${chats ? `<circle cx="48" cy="48" r="40" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ}" transform="rotate(-90 48 48)"/>` : ''}<text x="48" y="55" text-anchor="middle" font-size="22" font-weight="500" fill="var(--ink)" font-family="Geist,Inter,sans-serif">${chats}/${goalN}</text></svg>
@@ -73,14 +76,14 @@ function vToday() {
       ${setupTasks.map(([icn, t1, t2, btn]) => `<div class="row srow" style="gap:14px;padding:14px 0;border-top:1px solid var(--line)"><span class="ib" aria-hidden="true">${ic(icn)}</span><span class="grow stack"><span style="font-weight:500">${t1}</span><span class="mute sm">${t2}</span></span><span class="act">${btn}</span></div>`).join('')}
     </section>` : `<section class="card colMain" style="padding:10px 28px 18px" aria-label="Today">
       <div class="cardh"><h2>Today</h2><span class="mute">${due.length ? "Clear these and you're done" : 'Nothing due'}</span></div>
-      ${due.length ? due.map((x, i) => { const [al, ah] = action(x), w = when(x.next), late = x.next < t; return `<div class="trow rv" style="animation-delay:${(.12 + i * .08).toFixed(2)}s">
+      ${due.length ? due.map((x, i) => { const [al, ah] = action(x), w = when(x.next), late = x.next < t; return `<div class="trow ${S.snzOpen ? '' : 'rv'} ${S.snzOpen === x.id ? 'snzon' : ''}" style="animation-delay:${(.12 + i * .08).toFixed(2)}s">
         <a href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
         <div class="t"><a class="r" href="#p/${esc(x.id)}">${esc(reason(x))}</a><p class="mute" style="margin-top:3px">${esc(x.name)}${roleLine(x) ? ' · ' + esc(roleLine(x)) : ''}</p></div>
         <span style="font-weight:500;white-space:nowrap;color:${late || w === 'Today' ? 'var(--ink)' : 'var(--mute)'}">${esc(w)}</span>
         <div class="row" style="gap:6px"><a class="btn ${i === 0 ? 'pri' : ''}" href="${ah}">${al}</a>
-        <button class="ib" data-done="${esc(x.id)}" aria-label="Mark done">${ic('check')}</button><button class="ib" data-snooze="${esc(x.id)}" aria-label="Snooze until tomorrow">${ic('snooze')}</button></div></div>`; }).join('')
+        <button class="ib" data-done="${esc(x.id)}" aria-label="Mark done">${ic('check')}</button><span class="snzwrap"><button class="ib" data-snooze="${esc(x.id)}" aria-label="Snooze" title="Snooze" aria-expanded="${S.snzOpen === x.id}">${ic('snooze')}</button>${S.snzOpen === x.id ? snzMenu(x) : ''}</span></div></div>`; }).join('')
       : `<div class="trow"><p class="mute">No follow-ups due. Log a chat or reach out to someone worth reconnecting with.</p></div>`}
-      ${later.length ? `<h2 class="h3" style="margin:28px 0 0;padding-bottom:6px">Coming up</h2>${later.map(x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute">${esc(when(x.next))}</span></a>`).join('')}` : ''}
+      ${later.length ? `<h2 class="h3" style="margin:28px 0 0;padding-bottom:6px">Coming up</h2>${later.map(x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute">${zz(x) ? '<span class="zzz" title="Snoozed">zzz</span> ' : ''}${esc(when(x.next))}</span></a>`).join('')}` : ''}
       <p class="mute row" style="gap:8px;padding:16px 0 4px;border-top:1px solid var(--line)">${ic('check')}That's everything for now.</p>
     </section>`}
     <aside class="colSide">
@@ -96,6 +99,23 @@ function vToday() {
   ${C().sample ? '<p class="mute" style="margin-top:44px">Sample people. Names and details are made up. <a href="#settings">Import your own</a></p>' : ''}
   </main>${dock()}`;
 }
+function snzMenu(x) {
+  const t = today(), nw = addDays(t, 7), id = esc(x.id);
+  return `<div class="snzmenu" role="menu"><button role="menuitem" data-snz="${id}|${addDays(t, 1)}"><span class="zzz">zzz</span>Tomorrow</button><button role="menuitem" data-snz="${id}|${nw}"><span class="zzz" style="visibility:hidden">zzz</span>Next week <span class="mute">${esc(fmtD(nw))}</span></button><label class="snzpick"><span>Pick a date</span><input type="date" min="${addDays(t, 1)}" data-snzpick="${id}"></label></div>`;
+}
+// groups: your 3 most-used up front, the rest alphabetical behind "More groups"
+function groupPicker(sel, attr, key, extra = '') {
+  const gs = C().groups; if (!gs.length) return extra;
+  const use = {}; S.all.forEach(x => x.groups.forEach(g => { use[g] = (use[g] || 0) + 1; }));
+  const top = gs.slice().sort((a, b) => (use[b.id] || 0) - (use[a.id] || 0) || a.name.localeCompare(b.name)).slice(0, 3);
+  const shown = [...top, ...gs.filter(g => sel.includes(g.id) && !top.includes(g))];
+  const rest = gs.filter(g => !shown.includes(g)).sort((a, b) => a.name.localeCompare(b.name));
+  const pill = g => `<button class="pill" style="${sel.includes(g.id) ? 'background:var(--ink);color:var(--bg)' : ''}" ${attr(g)} aria-pressed="${sel.includes(g.id)}">${esc(g.name)}</button>`;
+  const open = S.gmore === key;
+  return `<div class="row" style="flex-wrap:wrap;gap:6px">${shown.map(pill).join('')}${rest.length ? `<button class="pill" data-gmore="${esc(key)}" aria-expanded="${open}">${open ? 'Fewer' : 'More groups (' + rest.length + ')'}</button>` : ''}${extra}</div>
+  ${open && rest.length ? `<div class="gmore">${rest.map(g => `<button ${attr(g)} aria-pressed="false"><span>${esc(g.name)}</span><span class="mute sm">${use[g.id] || 0}</span></button>`).join('')}</div>` : ''}`;
+}
+const FDESC = { all: 'Everyone in your network.', fit: 'People at your target companies, in your target role, or recruiters there.', talked: "People you've logged a chat with.", intros: 'People someone introduced you to.', quiet: "People you talked to, but not in the last 4 months." };
 function emptyNet() {
   return `<main><p class="eyebrow">Welcome to LINKUP</p><h1 class="h1">Let's bring in<br><span class="soft">your network.</span></h1>
   <p class="lede">Import your LinkedIn connections, or try LINKUP with made-up sample people first.</p>
@@ -125,7 +145,8 @@ function vPeople() {
   const searching = S.pf.q.trim() || S.pf.f !== 'all';
   const fits = r.filter(x => x.fit), rest = r.filter(x => !x.fit);
   const chips = [['all', 'All', A.length], ['fit', 'Fits your goal', fitN], ['talked', 'Talked to', A.filter(x => x.logs.length).length], ['intros', 'Intros', A.filter(x => x.from).length], ['quiet', 'Gone quiet', A.filter(x => x.logs.length && daysBetween(x.lc, t) > 120).length]];
-  c.groups.slice(0, 3).forEach(g => chips.push(['g:' + g.id, g.name, A.filter(x => x.groups.includes(g.id)).length]));
+  const gchips = c.groups.map(g => ['g:' + g.id, g.name, A.filter(x => x.groups.includes(g.id)).length]).sort((a, b) => b[2] - a[2] || a[1].localeCompare(b[1]));
+  const gShown = gchips.slice(0, 3).concat(gchips.slice(3).filter(g => g[0] === S.pf.f));
   const cos = {}; A.forEach(x => { if (x.company) cos[x.company] = (cos[x.company] || 0) + 1; });
   const tc = list(c.companies).map(s => s.toLowerCase());
   const isT = n => tc.some(s => n.toLowerCase().includes(s));
@@ -138,7 +159,9 @@ function vPeople() {
   <div class="row" style="gap:8px"><button class="btn" data-act="import">${ic('down')}${c.imported ? 'Import update' : 'Import LinkedIn file'}</button><button class="btn ink" data-act="add">${ic('plus')}Add a person</button></div></div>
   ${noCo().length > 20 ? `<div class="card row" style="margin-top:32px;padding:16px 20px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('edit')}</span><span class="grow stack" style="min-width:220px"><span style="font-weight:500">${plural(noCo().length, 'person has', 'people have')} no company yet</span><span class="mute sm">LinkedIn's file left jobs out. Add them for the people who matter and LINKUP can match them to your goal.</span></span><a class="btn sm ink" href="#fill">Fill in who matters</a></div>` : ''}
   <label class="search" style="margin-top:${noCo().length > 20 ? 16 : 40}px">${ic('search', 'faint')}<span class="sr">Find a person</span><input id="pq" value="${esc(S.pf.q)}" placeholder="Find a name, a company, or what you talked about" autocomplete="off"><span class="kbd">/</span></label>
-  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px" role="group" aria-label="Show">${chips.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}</div>
+  <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center" role="group" aria-label="Show"><span class="mute" style="margin-right:4px">Show</span>${chips.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="${esc(FDESC[k])}">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}</div>
+  ${gchips.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center" role="group" aria-label="Your groups"><span class="mute" style="margin-right:4px">Groups</span>${gShown.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="People in your ${esc(l)} group">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}${gchips.length > gShown.length ? `<a class="chip" href="#groups" style="text-decoration:none">All groups</a>` : ''}</div>` : ''}
+  <p class="mute sm" style="margin-top:8px">${esc(FDESC[S.pf.f] || (S.pf.f.startsWith('g:') ? 'Everyone in this group.' : FDESC.all))}</p>
   <div class="cols" style="margin-top:28px">
     <section class="card colMain ptable" aria-label="People">
       <div class="pgrid phead"><span>Person</span><span class="hide-s">How you know them</span><span class="hide-s">Last talked</span><span>Warmth</span></div>
@@ -212,6 +235,8 @@ function vPipeline() {
   return `<main>
   <div class="hero"><div><p class="eyebrow">${c.goal ? `Going after ${esc(c.goal)} roles` : "Your pipeline"}</p><h1 class="h1">${refs ? (refs === 1 ? 'One referral in.' : refs + ' referrals in.') : 'No referrals yet.'}<br><span class="soft">${near ? (near === 1 ? 'One more in reach.' : near + ' more in reach.') : 'Start with your shortlist.'}</span></h1></div>
   <p class="mute" style="max-width:300px;margin-bottom:6px"><b style="color:var(--ink);font-weight:500">${plural(inP.length, 'person', 'people')}</b> moving toward a referral.${stuck ? ` <b style="color:var(--ink);font-weight:600">${stuck} ${stuck === 1 ? 'is' : 'are'} stuck</b> and need a nudge.` : ''}</p></div>
+  ${coCards.length ? `<div style="margin-top:44px"><div class="row" style="justify-content:space-between"><h2 class="h3">Your target companies</h2><span class="mute">Furthest stage you have reached at each</span></div>
+  <div class="ggrid cogrid" style="grid-template-columns:repeat(${Math.min(5, coCards.length)},minmax(0,1fr));margin-top:14px">${coCards.map(k => `<button class="card" style="padding:16px 16px 14px;text-align:left" data-co="${esc(k.name)}"><span class="row" style="justify-content:space-between"><span style="font-weight:500">${esc(k.name)}</span><span class="small mute">${plural(k.n, 'person', 'people')}</span></span><span class="segs" role="img" aria-label="${k.best >= 0 ? esc(st[k.best]) : 'Not started'}">${st.map((_, j) => `<i style="background:${j <= k.best ? (k.best === st.length - 1 ? 'var(--acc)' : 'var(--ink)') : 'var(--track)'}"></i>`).join('')}</span><span class="small" style="color:${k.best === st.length - 1 ? 'var(--acc)' : 'var(--mute)'}">${k.best >= 0 ? esc(st[k.best]) : 'Not started'}</span></button>`).join('')}</div></div>` : ''}
   <div style="margin-top:44px;position:relative">
     <div class="track" aria-hidden="true"><i></i></div>
     <div class="pipe" style="--n:${st.length}">
@@ -227,7 +252,6 @@ function vPipeline() {
       </div></section>`; }).join('')}
     </div>
   </div>
-  ${coCards.length ? `<div style="margin-top:44px"><div class="row" style="justify-content:space-between"><h2 class="h3">Your target companies</h2><span class="mute">Furthest stage you have reached at each</span></div>
-  <div class="ggrid" style="grid-template-columns:repeat(${Math.min(5, coCards.length)},minmax(0,1fr));margin-top:14px">${coCards.map(k => `<button class="card" style="padding:16px 16px 14px;text-align:left" data-co="${esc(k.name)}"><span class="row" style="justify-content:space-between"><span style="font-weight:500">${esc(k.name)}</span><span class="small mute">${plural(k.n, 'person', 'people')}</span></span><span class="segs" role="img" aria-label="${k.best >= 0 ? esc(st[k.best]) : 'Not started'}">${st.map((_, j) => `<i style="background:${j <= k.best ? (k.best === st.length - 1 ? 'var(--acc)' : 'var(--ink)') : 'var(--track)'}"></i>`).join('')}</span><span class="small" style="color:${k.best === st.length - 1 ? 'var(--acc)' : 'var(--mute)'}">${k.best >= 0 ? esc(st[k.best]) : 'Not started'}</span></button>`).join('')}</div></div>` : ''}
+
   </main>${dock()}`;
 }

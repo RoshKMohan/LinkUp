@@ -7,7 +7,7 @@ function vPerson(id) {
   const gname = gid => (c.groups.find(g => g.id === gid) || {}).name;
   const metShown = x.metAt && !x.logs.some(l => l.summary === x.metAt), notes = x.notes && x.notes !== x.metAt ? x.notes : '';
   return `<main>
-  <a href="#people" class="mute row" style="gap:6px;text-decoration:none;width:max-content">${ic('left')}People</a>
+  <a href="#${S.backTo || 'people'}" class="mute row" style="gap:6px;text-decoration:none;width:max-content">${ic('left')}${{ today: 'Today', pipeline: 'Pipeline', groups: 'Groups' }[S.backTo] || 'People'}</a>
   <div class="hero" style="margin-top:22px;align-items:center">
     <div class="ph">${av(x, 'l')}${S.editP === x.id ? `<div class="stack editp" style="gap:10px;min-width:0;flex:1">
       <div class="row" style="gap:8px;flex-wrap:wrap"><label class="field grow">First name<input data-edit="first" value="${esc(x.first)}"></label><label class="field grow">Last name<input data-edit="last" value="${esc(x.last)}"></label></div>
@@ -28,8 +28,9 @@ function vPerson(id) {
       ${aboutCard(x)}
       <section class="card pad" aria-label="How you're connected"><h2 class="h3">How you're connected</h2>
         <div class="chain" style="margin-top:14px"><span class="pill">You</span>${introducer ? `<span class="faint">→</span><a class="pill" href="#p/${esc(introducer.id)}" style="text-decoration:none">${esc(introducer.name)}</a>` : x.from ? `<span class="faint">→</span><span class="pill">${esc(x.from)}</span>` : ''}<span class="faint">→</span><span class="pill" style="background:var(--ink);color:var(--bg)">${esc(x.first || x.name)}</span>${sentTo.map(y => `<span class="faint">→</span><a class="pill" href="#p/${esc(y.id)}" style="text-decoration:none">${esc(y.name)}</a>`).join('')}</div>
-        <p class="mute" style="margin-top:12px">${x.from ? esc(x.from) + ' sent you to ' + esc(x.first) + '.' : metShown || !x.metAt ? esc(howKnow(x).replace(/\.$/, '')) + '.' : 'You met on ' + esc(fmtD(x.logs[x.logs.length - 1].date)) + '.'}${sentTo.length ? ' ' + esc(x.first) + ' introduced you to ' + esc(sentTo.map(y => y.first).join(' and ')) + '.' : ''}</p>
-        <label class="field" style="margin-top:14px">Who sent you to ${esc(x.first || 'them')}?<input data-from="${esc(x.id)}" value="${esc(x.from || '')}" placeholder="A name, or leave blank" list="names"></label>
+        ${!x.from || sentTo.length ? `<p class="mute" style="margin-top:12px">${x.from ? '' : metShown || !x.metAt ? esc(howKnow(x).replace(/\.$/, '')) + '.' : 'You met on ' + esc(fmtD(x.logs[x.logs.length - 1].date)) + '.'}${sentTo.length ? ' ' + esc(x.first) + ' introduced you to ' + esc(sentTo.map(y => y.first).join(' and ')) + '.' : ''}</p>` : ''}
+        ${S.editFrom === x.id ? `<label class="field" style="margin-top:14px">Who introduced you to ${esc(x.first || 'them')}?<input data-from="${esc(x.id)}" value="${esc(x.from || '')}" placeholder="A name, or leave blank" list="names" autofocus></label>`
+          : `<button class="btn sm" style="margin-top:14px" data-act="editfrom" data-id="${esc(x.id)}">${x.from ? 'Change' : '+ Who introduced you?'}</button>`}
         <datalist id="names">${S.all.filter(y => y.logs.length || y.stage).slice(0, 200).map(y => `<option value="${esc(y.name)}">`).join('')}</datalist>
       </section>
       <section class="card pad" aria-label="Conversations"><h2 class="h3">Conversations</h2>
@@ -39,7 +40,7 @@ function vPerson(id) {
     <aside class="colSide">
       <div class="card pad"><h2 class="h3">Stage</h2><div class="stack" style="gap:6px;margin-top:12px">${['', ...c.stages].map(s => `<button class="row" style="gap:10px;padding:8px 10px;border-radius:10px;background:${(x.stage || '') === s ? 'var(--track)' : 'transparent'};text-align:left" data-stage="${esc(s)}" data-id="${esc(x.id)}" aria-pressed="${(x.stage || '') === s}"><span style="width:8px;height:8px;border-radius:50%;background:${(x.stage || '') === s ? 'var(--ink)' : 'var(--rule)'}"></span>${esc(s || 'Not in pipeline')}</button>`).join('')}</div></div>
       <div class="card pad"><h2 class="h3">Why ${esc(x.first || 'they')} matter${x.first ? 's' : ''}</h2><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:12px">${x.why.length ? x.why.map(w => `<span class="pill">${esc(w)}</span>`).join('') : (x.company ? '<span class="mute sm">Not a goal match yet. <a href="#goal">Edit your goal</a> to change this.</span>' : '<span class="mute sm">Add where they work and LINKUP can match them to your goal.</span>')}</div>
-        <h2 class="h3" style="margin-top:20px">Groups</h2><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:10px">${c.groups.map(g => `<button class="pill" style="${x.groups.includes(g.id) ? 'background:var(--ink);color:var(--bg)' : ''}" data-tog="${esc(x.id)}:${esc(g.id)}" aria-pressed="${x.groups.includes(g.id)}">${esc(g.name)}</button>`).join('')}<button class="pill" data-act="newgroup">${ic('plus')}New</button></div></div>
+        <h2 class="h3" style="margin-top:20px">Groups</h2><div style="margin-top:10px">${groupPicker(x.groups, g => `data-tog="${esc(x.id)}:${esc(g.id)}"`, 'p', `<button class="pill" data-act="newgroup">${ic('plus')}New</button>`)}</div></div>
     </aside>
   </div></main>`;
 }
