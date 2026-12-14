@@ -52,6 +52,7 @@ function vToday() {
   ].filter(Boolean);
   const goalLine = !c.goal ? `<a href="#goal" class="ul">Tell LINKUP what you're going after</a>` : `Going after <a href="#goal" class="ul">${esc(c.goal)}</a>${list(c.companies).length ? ` roles at <a href="#goal" class="ul">${esc(list(c.companies).slice(0, 2).join(', '))}${list(c.companies).length > 2 ? ' and ' + (list(c.companies).length - 2) + ' more' : ''}</a>` : ''}.`;
   return `<main>
+  ${updBanner()}
   <div class="hero">
     <div style="flex:1 1 520px;min-width:0">
       <p class="eyebrow">${esc(longDate())}</p>

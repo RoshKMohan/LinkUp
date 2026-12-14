@@ -94,7 +94,14 @@ LINKUP has no servers and no database of its own. Here's what actually happens:
 
 ## Updating
 
-Your copy is a snapshot, so new versions don't arrive on their own. To update: in your LINKUP, go to **Settings → Back up your network → Download**, Duplicate the latest LINKUP, then **Settings → Restore from a backup**. Settings → **How to update** walks you through it.
+When a new version comes out, LINKUP shows a small **"LINKUP 1.2 is ready"** banner. Click **Update** and you're on the new version. Your network stays exactly where it is; only the app changes. Nothing ever updates without your click, and you can go back to the version built into your copy from **Settings → Updates**.
+
+How it stays safe:
+- The app's code is published to npm as [`linkup-crm`](https://www.npmjs.com/package/linkup-crm), straight from this repository by a GitHub Action, with npm provenance so anyone can check where each version was built.
+- Your copy reads the new version's details from a small file that never runs any code.
+- When you click Update, your copy saves each file's fingerprint. From then on your browser refuses any file that doesn't match it exactly.
+- If the code can't load for any reason, LINKUP falls back to the version built into your copy.
+- LINKUP can't send your data to any outside website, whatever version you run.
 
 ## How it's built
 
@@ -110,6 +117,12 @@ To rebuild `app/app.js` after editing `src/`:
 
 ```bash
 (echo "(()=>{'use strict';"; cat src/*.js; echo "})();") > app/app.js
+```
+
+To release a new version: build `app/app.js`, set the same version in `package.json`, `src/2-data.js` (`VERSION`) and `app/index.html` (`BUILT`), write one line in `UPDATE_NOTES.txt`, then push a tag such as `v1.2.0`. The GitHub Action publishes it.
+
+```bash
+# (release steps above)
 ```
 
 | File | What's in it |

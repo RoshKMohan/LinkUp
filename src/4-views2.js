@@ -105,13 +105,14 @@ function vSettings() {
   <h2 class="cap" style="margin:36px 0 12px">Your data</h2>
   <section class="card" style="padding:8px 24px">
     ${row('down', 'Back up your network', 'One file with everyone, plus notes, chats, groups and bios. Use it to restore or move to a newer LINKUP.', '<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="backupcsv">Spreadsheet</button><button class="btn sm" data-act="backup">Download</button></span>', false)}
+    ${(() => { const u = updRow(); return row('replay', 'Updates', u.txt, u.btns); })()}
     ${row('upload', 'Restore from a backup', 'Bring back everything from a LINKUP backup file. Replaces what\'s here now.', '<button class="btn sm" data-act="restore">Restore</button>')}
     ${row('replay', 'Replay the welcome', 'See the first-time setup again. Nothing is changed or deleted.', '<a class="btn sm" href="#setup/1">Replay</a>')}
     ${row('desk', 'Get the LINKUP app', S.inApp ? 'You\'re in the LINKUP app.' : S.deskState === 'installed' ? 'Installed on this computer. Open it from here, or ' + (MAC ? 'search LINKUP with Cmd + Space.' : 'search LINKUP in the Start menu.') : 'Install it as a desktop app, bookmark it, or add it to your phone.' + (PHONE ? '' : ' Already installed? ' + (MAC ? 'Search LINKUP with Cmd + Space.' : 'Search LINKUP in the Start menu.')), S.inApp ? '' : S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn sm" data-act="install">${S.deskState === 'installed' ? 'Open the app' : 'Install'}</button>` : '<a class="btn sm" href="#keep">Show me how</a>')}
   </section>
   <p class="mute row" style="gap:8px;margin:14px 4px 0">${ic('lock')}${S.local ? "You're not signed in to Claude, so nothing is being saved. Sign in to keep your network." : S.viewOnly ? "This is a shared LINKUP, so nothing here is saved. Make your own copy to keep your network." : 'Your network is saved in a private space in your own Claude account. Nobody else who uses LINKUP can see it, including the person who made it.'}</p>
   ${S.viewOnly || S.local ? '' : `<section class="row" style="margin-top:36px;padding:22px 24px;border-radius:24px;box-shadow:inset 0 0 0 1px var(--accGlow)"><span class="grow"><span style="display:block;font-weight:500">Delete everything</span><span class="mute">Erases every person, note and group. This can't be undone, so back up first.</span></span><button class="btn line" data-act="clear">Delete my data</button></section>`}
-  <div class="row" style="justify-content:space-between;margin-top:40px" ><span class="faint sm">LINKUP ${VERSION}, ${RELEASED}. ${TAGLINE} Free and open source.</span><button class="btn sm" data-act="update">How to update</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:40px" ><span class="faint sm">LINKUP ${VERSION}, ${RELEASED}. ${TAGLINE} Free and open source.</span><button class="btn sm" data-act="update">Start a fresh copy</button></div>
   </main>`;
 }
 

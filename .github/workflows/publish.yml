@@ -1,0 +1,33 @@
+name: Publish a LINKUP update
+
+# Runs only when a version tag like v1.2.0 is pushed, and only from this repository.
+on:
+  push:
+    tags: ['v*.*.*']
+
+permissions:
+  contents: read
+  id-token: write   # lets npm show where each version was built (provenance)
+
+jobs:
+  publish:
+    if: github.repository == 'RoshKMohan/LinkUp'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          registry-url: 'https://registry.npmjs.org'
+      - name: Use a current npm (needed for trusted publishing)
+        run: npm install -g npm@latest
+      - name: Check the code and write the update manifest
+        run: node -c app/app.js && node scripts/make-manifest.js
+      # First release: uses the short-lived NPM_TOKEN secret.
+      # After that, npm's trusted publishing lets this workflow publish with no stored key at all.
+      - name: Publish to npm
+        run: npm publish --provenance --access public
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+      - name: Tell jsDelivr there is a new version
+        run: curl -fsS "https://purge.jsdelivr.net/npm/linkup-crm@latest/update.css" || true

@@ -1,4 +1,7 @@
 (()=>{'use strict';
+/* LINKUP: one copy of the app per page, even if the loader had to fall back while an update was still arriving */
+if (window.__LINKUP_RUNNING) return;
+window.__LINKUP_RUNNING = true;
 /* LINKUP: core helpers, data model, storage */
 const W = window, D = document;
 const $ = (s, r = D) => r.querySelector(s), $$ = (s, r = D) => [...r.querySelectorAll(s)];
@@ -367,7 +370,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.0', RELEASED = 'December 2026';
+const VERSION = '1.1.0', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
   const cfg = { ...(S.cfg || {}) }; delete cfg.movedPrivate;
@@ -434,7 +437,7 @@ async function restoreFile(file) {
 function openUpdate() {
   const st = (n, t) => `<div class="row" style="gap:14px;padding:14px 0;border-top:${n > 1 ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:var(--ink);color:var(--bg)">${n}</span><span style="padding-top:3px;flex:1">${t}</span></div>`;
   openOv(`<div class="sheet" role="dialog" aria-labelledby="uph" style="max-width:560px"><div class="sheeth"><h2 id="uph">Get the latest LINKUP</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  <p class="mute">You're on LINKUP ${VERSION} (${RELEASED}). New versions come out at the original link. Moving takes about a minute and keeps everything.</p>
+  <p class="mute">You're on LINKUP ${VERSION} (${RELEASED}). Most updates arrive with the Update button in Settings, no copying needed. A fresh copy is only for the rare bigger change. Moving takes about a minute and keeps everything.</p>
   <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LINKUP.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm ink" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
   ${st(2, `<b style="font-weight:500">Make a fresh copy.</b> Open <a href="${APP_URL}" target="_blank" rel="noopener">the LINKUP link</a>, click <b style="font-weight:500">⋯</b> next to "LINKUP" at the top left, then <b style="font-weight:500">Duplicate</b>.`)}
   ${st(3, `<b style="font-weight:500">Restore in the new copy.</b> On its first screen click <b style="font-weight:500">Restore a backup</b>, or go to Settings, then Restore from a backup, and pick the file.`)}</div>
@@ -508,6 +511,7 @@ function vToday() {
   ].filter(Boolean);
   const goalLine = !c.goal ? `<a href="#goal" class="ul">Tell LINKUP what you're going after</a>` : `Going after <a href="#goal" class="ul">${esc(c.goal)}</a>${list(c.companies).length ? ` roles at <a href="#goal" class="ul">${esc(list(c.companies).slice(0, 2).join(', '))}${list(c.companies).length > 2 ? ' and ' + (list(c.companies).length - 2) + ' more' : ''}</a>` : ''}.`;
   return `<main>
+  ${updBanner()}
   <div class="hero">
     <div style="flex:1 1 520px;min-width:0">
       <p class="eyebrow">${esc(longDate())}</p>
@@ -820,13 +824,14 @@ function vSettings() {
   <h2 class="cap" style="margin:36px 0 12px">Your data</h2>
   <section class="card" style="padding:8px 24px">
     ${row('down', 'Back up your network', 'One file with everyone, plus notes, chats, groups and bios. Use it to restore or move to a newer LINKUP.', '<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="backupcsv">Spreadsheet</button><button class="btn sm" data-act="backup">Download</button></span>', false)}
+    ${(() => { const u = updRow(); return row('replay', 'Updates', u.txt, u.btns); })()}
     ${row('upload', 'Restore from a backup', 'Bring back everything from a LINKUP backup file. Replaces what\'s here now.', '<button class="btn sm" data-act="restore">Restore</button>')}
     ${row('replay', 'Replay the welcome', 'See the first-time setup again. Nothing is changed or deleted.', '<a class="btn sm" href="#setup/1">Replay</a>')}
     ${row('desk', 'Get the LINKUP app', S.inApp ? 'You\'re in the LINKUP app.' : S.deskState === 'installed' ? 'Installed on this computer. Open it from here, or ' + (MAC ? 'search LINKUP with Cmd + Space.' : 'search LINKUP in the Start menu.') : 'Install it as a desktop app, bookmark it, or add it to your phone.' + (PHONE ? '' : ' Already installed? ' + (MAC ? 'Search LINKUP with Cmd + Space.' : 'Search LINKUP in the Start menu.')), S.inApp ? '' : S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn sm" data-act="install">${S.deskState === 'installed' ? 'Open the app' : 'Install'}</button>` : '<a class="btn sm" href="#keep">Show me how</a>')}
   </section>
   <p class="mute row" style="gap:8px;margin:14px 4px 0">${ic('lock')}${S.local ? "You're not signed in to Claude, so nothing is being saved. Sign in to keep your network." : S.viewOnly ? "This is a shared LINKUP, so nothing here is saved. Make your own copy to keep your network." : 'Your network is saved in a private space in your own Claude account. Nobody else who uses LINKUP can see it, including the person who made it.'}</p>
   ${S.viewOnly || S.local ? '' : `<section class="row" style="margin-top:36px;padding:22px 24px;border-radius:24px;box-shadow:inset 0 0 0 1px var(--accGlow)"><span class="grow"><span style="display:block;font-weight:500">Delete everything</span><span class="mute">Erases every person, note and group. This can't be undone, so back up first.</span></span><button class="btn line" data-act="clear">Delete my data</button></section>`}
-  <div class="row" style="justify-content:space-between;margin-top:40px" ><span class="faint sm">LINKUP ${VERSION}, ${RELEASED}. ${TAGLINE} Free and open source.</span><button class="btn sm" data-act="update">How to update</button></div>
+  <div class="row" style="justify-content:space-between;margin-top:40px" ><span class="faint sm">LINKUP ${VERSION}, ${RELEASED}. ${TAGLINE} Free and open source.</span><button class="btn sm" data-act="update">Start a fresh copy</button></div>
   </main>`;
 }
 
@@ -1505,6 +1510,11 @@ D.addEventListener('click', e => {
   else if (a === 'saveabout') { const x = S.byId.get(d.id); if (x) { const ab = { ...(x.about || {}) }; D.querySelectorAll('[data-about]').forEach(t => { const v = t.value.trim(); if (v) ab[t.dataset.about] = v; else delete ab[t.dataset.about]; }); savePerson(d.id, { about: ab, notes: '' }); S.editAbout = null; toast('Saved.'); render(); } }
   else if (a === 'howcopy') openHowCopy();
   else if (a === 'sharp') { S.sharp = true; render(); }
+  else if (a === 'upd') openUpd();
+  else if (a === 'upddo') doUpd();
+  else if (a === 'updcheck') checkUpdate(true);
+  else if (a === 'updback') updBack();
+  else if (a === 'updlater') { try { localStorage.setItem('linkup-later', updState().latest ? updState().latest.v : ''); } catch (e) {} render(); }
   else if (a === 'editp') { S.editP = d.id || null; render(); }
   else if (a === 'editfrom') { S.editFrom = d.id; render(); setTimeout(() => { const i = $('[data-from]'); if (i) { i.focus(); i.select(); } }, 30); }
   else if (a === 'goalnext') { saveGoalInput(); saveCfg({ setup: true }); }
@@ -1633,7 +1643,7 @@ function start() {
     if (!db) { S.local = true; S.loaded = true; clearTimeout(tm); route(); return; }
     // with no person id (older viewers), fall back to the original shared paths, which only the owner can use
     S.db = db; S.base = uid ? 'data/users/' + uid + '/lists/' : '';
-    const got = k => { S.got[k] = 1; if (S.got.net && S.got.people && S.got.cfg && !S.loaded) { clearTimeout(tm); probe().then(() => S.viewOnly ? null : migrate()).finally(() => { S.loaded = true; route(); }); } };
+    const got = k => { S.got[k] = 1; if (S.got.net && S.got.people && S.got.cfg && !S.loaded) { clearTimeout(tm); probe().then(() => S.viewOnly ? null : migrate()).finally(() => { S.loaded = true; route(); if (!S.viewOnly && !S.local) { updSync(); setTimeout(() => checkUpdate(false), 2500); } }); } };
     const bad = () => { clearTimeout(tm); S.loaded = true; render(); };
     db.collection(S.base + 'net').onSnapshot(s => { S.dbChunks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.n || 0) - (b.n || 0)); if (!s.metadata.fromCache) got('net'); rebuild(); render(); }, bad);
     db.collection(S.base + 'people').onSnapshot(s => { const o = {}; s.docs.forEach(d => { o[d.id] = { ...d.data() }; }); S.dbPeople = o; if (!s.metadata.fromCache) got('people'); rebuild(); render(); }, bad);
@@ -1667,4 +1677,73 @@ function snoozeTo(id, date) {
 ['change', 'input'].forEach(ev => D.addEventListener(ev, e => { const t = e.target; if (t && t.dataset && t.dataset.snzpick && /^\d{4}-\d\d-\d\d$/.test(t.value) && S.snzOpen) snoozeTo(t.dataset.snzpick, t.value); }));
 D.addEventListener('click', e => { if (S.snzOpen && !e.target.closest('.snzwrap')) { S.snzOpen = null; render(); } });
 D.addEventListener('keydown', e => { if (e.key === 'Escape' && S.snzOpen) { S.snzOpen = null; render(); } });
+/* LINKUP updates.
+   A copy asks npm (package linkup-crm, through jsDelivr) whether a newer version exists by loading a small
+   stylesheet that is never applied and never runs code: it only carries the version number, the notes and
+   each file's fingerprint. Nothing changes until the owner clicks Update. index.html then loads that exact
+   version and the browser refuses any file whose fingerprint doesn't match. */
+function updState() { return window.__linkupUpd || (window.__linkupUpd = { latest: null, checked: 0, busy: false, failed: false }); }
+function semOk(v) { return typeof v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v); }
+function semNewer(a, b) { a = a.split('.').map(Number); b = b.split('.').map(Number); for (let i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; }
+function sriOk(h) { return typeof h === 'string' && /^sha384-[A-Za-z0-9+/]{64}$/.test(h); }
+const UPD_CDN = 'https://cdn.jsdelivr.net/npm/linkup-crm@';
+function codeOk(c) { return !!(c && semOk(c.v) && c.h && sriOk(c.h.js) && sriOk(c.h.css) && sriOk(c.h.tree)); }
+function readManifest(sheet) {
+  for (const r of Array.from(sheet.cssRules || [])) {
+    if (r.selectorText !== '.linkup-update-manifest') continue;
+    const g = k => (r.style.getPropertyValue(k) || '').trim().replace(/^["']|["']$/g, '');
+    const m = { v: g('--v'), notes: g('--notes').slice(0, 280), h: { js: g('--js'), css: g('--css'), tree: g('--tree') } };
+    return codeOk(m) ? m : null;
+  }
+  return null;
+}
+function checkUpdate(manual) {
+  const u = updState(); if (u.busy || S.viewOnly || S.local) return; u.busy = true; if (manual) render();
+  const l = D.createElement('link'); l.rel = 'stylesheet'; l.media = 'not all'; l.crossOrigin = 'anonymous';
+  l.href = UPD_CDN + 'latest/update.css?h=' + Math.floor(Date.now() / 36e5);
+  const done = ok => { u.busy = false; u.checked = Date.now(); u.failed = !ok; l.remove(); render(); if (manual) toast(!ok ? "Couldn't check for updates right now." : u.latest ? `LINKUP ${u.latest.v} is ready.` : "You're on the latest LINKUP."); };
+  l.onload = () => { let m = null; try { m = readManifest(l.sheet); } catch (e) {} u.latest = m && semNewer(m.v, VERSION) ? m : null; done(true); };
+  l.onerror = () => done(false);
+  D.head.appendChild(l);
+}
+// your choice follows you: Update on one computer, and LINKUP updates on your others when they next open
+function updSync() {
+  const c = C().code; let pin = null;
+  try { pin = JSON.parse(localStorage.getItem('linkup-code') || 'null'); } catch (e) { return; }
+  if (!codeOk(c) || !semNewer(c.v, window.__LINKUP_BUILT || VERSION) || (pin && pin.v === c.v)) return;
+  try { if (sessionStorage.getItem('linkup-sync') === c.v) return; sessionStorage.setItem('linkup-sync', c.v); localStorage.setItem('linkup-code', JSON.stringify({ v: c.v, h: c.h })); } catch (e) { return; }
+  location.reload();
+}
+function updBanner() {
+  const u = updState(), m = u.latest; let later = '';
+  try { later = localStorage.getItem('linkup-later') || ''; } catch (e) {}
+  if (!m || later === m.v || S.viewOnly) return '';
+  return `<div class="card row" style="margin:0 0 22px;padding:14px 18px;gap:14px;flex-wrap:wrap;box-shadow:var(--lift),inset 0 0 0 1px var(--accGlow)"><span class="ib" aria-hidden="true">${ic('down')}</span><span class="grow" style="min-width:200px"><span style="display:block;font-weight:500">LINKUP ${esc(m.v)} is ready</span><span class="mute sm">${esc(m.notes || 'Fixes and improvements.')}</span></span><button class="btn sm pri" data-act="upd">Update</button><button class="btn sm" data-act="updlater">Later</button></div>`;
+}
+function openUpd() {
+  const m = updState().latest; if (!m) { checkUpdate(true); return; }
+  openOv(`<div class="sheet" role="dialog" aria-labelledby="udh" style="max-width:520px"><div class="sheeth"><h2 id="udh">Update to LINKUP ${esc(m.v)}</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
+  <p style="margin-top:4px">${esc(m.notes || 'Fixes and improvements.')}</p>
+  <p class="mute" style="margin-top:14px">Your network stays exactly where it is. Only the app changes. You're on ${esc(VERSION)} now.</p>
+  <div class="card" style="padding:14px 16px;margin-top:16px"><p style="font-weight:500">Back up first</p><p class="mute sm" style="margin-top:2px">Takes a second. If anything ever goes wrong, you can restore from it.</p><button class="btn sm" style="margin-top:10px" data-act="backup">${ic('down')} Download a backup</button></div>
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-close>Not now</button><button class="btn pri" data-act="upddo">Update now</button></div></div>`);
+}
+async function doUpd() {
+  const m = updState().latest; if (!codeOk(m)) return;
+  const code = { v: m.v, h: m.h };
+  try { localStorage.setItem('linkup-code', JSON.stringify(code)); } catch (e) { toast("This browser won't let LINKUP update. Try the Claude desktop app or Chrome."); return; }
+  try { await saveCfg({ code }); } catch (e) {}
+  toast('Updating…'); setTimeout(() => location.reload(), 400);
+}
+async function updBack() {
+  try { localStorage.removeItem('linkup-code'); localStorage.setItem('linkup-later', updState().latest ? updState().latest.v : ''); } catch (e) {}
+  try { await saveCfg({ code: null }); } catch (e) {}
+  setTimeout(() => location.reload(), 300);
+}
+function updRow() {
+  const u = updState(), from = window.__LINKUP_FROM;
+  const txt = `You're on LINKUP ${esc(VERSION)}.` + (u.latest ? ` Version ${esc(u.latest.v)} is ready.` : u.checked && !u.failed ? ' This is the latest.' : '') + (from === 'fallback' ? " Your update couldn't load, so this is the version built into your copy." : '');
+  const btns = (u.latest ? '<button class="btn sm pri" data-act="upd">Update</button>' : `<button class="btn sm" data-act="updcheck">${u.busy ? 'Checking…' : 'Check now'}</button>`) + (from === 'cdn' || from === 'fallback' ? '<button class="btn sm" data-act="updback">Use built-in version</button>' : '');
+  return { txt, btns };
+}
 })();

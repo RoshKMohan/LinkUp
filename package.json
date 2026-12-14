@@ -1,0 +1,11 @@
+{
+  "name": "linkup-crm",
+  "version": "1.1.0",
+  "description": "LINKUP: a free networking CRM that runs on your own Claude. This package carries the app's code so every copy of LINKUP can update itself.",
+  "license": "MIT",
+  "author": "Rosh K Mohan",
+  "homepage": "https://github.com/RoshKMohan/LinkUp",
+  "repository": { "type": "git", "url": "git+https://github.com/RoshKMohan/LinkUp.git" },
+  "files": ["app/app.js", "app/app.css", "app/tree.js", "update.css"],
+  "keywords": ["crm", "networking", "claude", "linkedin"]
+}

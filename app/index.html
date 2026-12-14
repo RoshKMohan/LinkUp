@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="app.css" id="cssLocal">
 <script>try{var t=localStorage.getItem('linkup-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: light)').matches)document.documentElement.dataset.theme='light'}catch(e){}</script>
 </head>
 <body>
@@ -19,7 +19,32 @@
 <input type="file" id="fileIn" accept=".csv,.zip,text/csv,application/zip" hidden>
 <input type="file" id="bakIn" accept=".json,application/json" hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
-<script src="tree.js"></script>
-<script src="app.js"></script>
+<script>
+/* LINKUP code loader.
+   Each copy runs the code built into it, unless its owner clicked Update to a newer version.
+   That version comes from npm (package linkup-crm) through jsDelivr, and the browser checks every
+   file against the fingerprint saved when they clicked Update (Subresource Integrity). If anything
+   is missing, changed or blocked, LINKUP falls back to the code built into this copy. */
+(function () {
+  var BUILT = '1.1.0', CDN = 'https://cdn.jsdelivr.net/npm/linkup-crm@', pin = null;
+  try { pin = JSON.parse(localStorage.getItem('linkup-code') || 'null'); } catch (e) {}
+  var ver = function (v) { return typeof v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v); };
+  var sri = function (h) { return typeof h === 'string' && /^sha384-[A-Za-z0-9+\/]{64}$/.test(h); };
+  var newer = function (a, b) { a = a.split('.').map(Number); b = b.split('.').map(Number); for (var i = 0; i < 3; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+  var remote = !!(pin && ver(pin.v) && pin.h && sri(pin.h.js) && sri(pin.h.css) && sri(pin.h.tree) && newer(pin.v, BUILT));
+  window.__LINKUP_BUILT = BUILT; window.__LINKUP_FROM = 'local';
+  function script(src, h) { return new Promise(function (ok, no) { var e = document.createElement('script'); e.src = src; if (h) { e.integrity = h; e.crossOrigin = 'anonymous'; } e.onload = ok; e.onerror = no; document.body.appendChild(e); }); }
+  function local() { return script('tree.js').then(function () { return script('app.js'); }); }
+  if (!remote) { local(); return; }
+  var base = CDN + pin.v + '/app/';
+  var css = document.createElement('link'); css.rel = 'stylesheet'; css.href = base + 'app.css'; css.integrity = pin.h.css; css.crossOrigin = 'anonymous';
+  css.onload = function () { var l = document.getElementById('cssLocal'); if (l) l.disabled = true; };
+  document.head.appendChild(css);
+  var t = setTimeout(function () { t = 0; css.remove(); local(); }, 8000);
+  script(base + 'tree.js', pin.h.tree).then(function () { return script(base + 'app.js', pin.h.js); })
+    .then(function () { if (t) { clearTimeout(t); window.__LINKUP_FROM = 'cdn'; } })
+    .catch(function () { if (t) { clearTimeout(t); t = 0; css.remove(); var l = document.getElementById('cssLocal'); if (l) l.disabled = false; window.__LINKUP_FROM = 'fallback'; local(); } });
+})();
+</script>
 </body>
 </html>

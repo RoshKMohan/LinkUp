@@ -120,6 +120,11 @@ D.addEventListener('click', e => {
   else if (a === 'saveabout') { const x = S.byId.get(d.id); if (x) { const ab = { ...(x.about || {}) }; D.querySelectorAll('[data-about]').forEach(t => { const v = t.value.trim(); if (v) ab[t.dataset.about] = v; else delete ab[t.dataset.about]; }); savePerson(d.id, { about: ab, notes: '' }); S.editAbout = null; toast('Saved.'); render(); } }
   else if (a === 'howcopy') openHowCopy();
   else if (a === 'sharp') { S.sharp = true; render(); }
+  else if (a === 'upd') openUpd();
+  else if (a === 'upddo') doUpd();
+  else if (a === 'updcheck') checkUpdate(true);
+  else if (a === 'updback') updBack();
+  else if (a === 'updlater') { try { localStorage.setItem('linkup-later', updState().latest ? updState().latest.v : ''); } catch (e) {} render(); }
   else if (a === 'editp') { S.editP = d.id || null; render(); }
   else if (a === 'editfrom') { S.editFrom = d.id; render(); setTimeout(() => { const i = $('[data-from]'); if (i) { i.focus(); i.select(); } }, 30); }
   else if (a === 'goalnext') { saveGoalInput(); saveCfg({ setup: true }); }
@@ -248,7 +253,7 @@ function start() {
     if (!db) { S.local = true; S.loaded = true; clearTimeout(tm); route(); return; }
     // with no person id (older viewers), fall back to the original shared paths, which only the owner can use
     S.db = db; S.base = uid ? 'data/users/' + uid + '/lists/' : '';
-    const got = k => { S.got[k] = 1; if (S.got.net && S.got.people && S.got.cfg && !S.loaded) { clearTimeout(tm); probe().then(() => S.viewOnly ? null : migrate()).finally(() => { S.loaded = true; route(); }); } };
+    const got = k => { S.got[k] = 1; if (S.got.net && S.got.people && S.got.cfg && !S.loaded) { clearTimeout(tm); probe().then(() => S.viewOnly ? null : migrate()).finally(() => { S.loaded = true; route(); if (!S.viewOnly && !S.local) { updSync(); setTimeout(() => checkUpdate(false), 2500); } }); } };
     const bad = () => { clearTimeout(tm); S.loaded = true; render(); };
     db.collection(S.base + 'net').onSnapshot(s => { S.dbChunks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.n || 0) - (b.n || 0)); if (!s.metadata.fromCache) got('net'); rebuild(); render(); }, bad);
     db.collection(S.base + 'people').onSnapshot(s => { const o = {}; s.docs.forEach(d => { o[d.id] = { ...d.data() }; }); S.dbPeople = o; if (!s.metadata.fromCache) got('people'); rebuild(); render(); }, bad);
