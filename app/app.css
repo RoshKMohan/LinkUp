@@ -288,3 +288,5 @@ input[type=date]{color-scheme:inherit}
 .gmore button:hover{background:var(--hover,rgba(127,127,127,.12))}
 .snzon{position:relative;z-index:25}
 @media (max-width:640px){.cogrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media (max-width:640px){.pipe{display:flex;flex-wrap:wrap;gap:4px 16px}.pipe .col{flex:1 1 100%}.pipe .col.empty{flex:0 0 auto}.pipe .col.empty .stack{display:none}.pipe .col.empty>.row{margin:6px 0!important}.pipe .col.empty h2{font-size:15px;font-weight:500;color:var(--mute)!important}}
+@media (max-width:640px){.pipe .node{display:none!important}}

@@ -12,10 +12,10 @@ const wordmark = (cls = '') => `<span class="${cls}" aria-label="LINKUP">${'LINK
 const localNote = () => S.viewOnly && S.loaded ? `<div class="localnote">${ic('lock')}This is a shared LINKUP, so nothing you add here is saved. To get your own: click <b>⋯</b> next to "LINKUP" at the top left, then <b>Duplicate</b>.</div>` : S.local && S.loaded ? `<div class="localnote">${ic('lock')}You're not signed in to Claude, so nothing will be saved. <a href="https://claude.ai/login" target="_blank" rel="noopener">Sign in</a>, then open this link again.</div>` : '';
 function header() {
   const v = S.view, nav = [['today', 'Today'], ['pipeline', 'Pipeline'], ['people', 'People']];
-  const onP = ['people', 'groups', 'person', 'coffee'].includes(v);
+  const sub = ['person', 'coffee'].includes(v), cur = v === 'groups' ? 'people' : sub ? (S.backTo === 'groups' ? 'people' : S.backTo || 'people') : v;
   return localNote() + `<header class="top"><div class="in">
   <a class="brand" href="#today">${MARK}<span>LINKUP</span></a>
-  <nav class="seg" aria-label="Main">${nav.map(([k, l]) => `<a href="#${k}" class="${(v === k || (k === 'people' && onP)) ? 'on' : ''}" ${(v === k || (k === 'people' && onP)) ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+  <nav class="seg" aria-label="Main">${nav.map(([k, l]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
   <div class="grow"></div>
   <button class="askbtn" data-act="ask">${ic('search')}<span class="lbl">Ask your network</span><span class="kbd" style="margin-left:auto">Ctrl K</span></button>
   <claude-share></claude-share>
@@ -41,8 +41,9 @@ function vToday() {
   const recon = A.filter(x => x.fit && !x.logs.length).sort((a, b) => b.score - a.score).slice(0, 3);
   const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : 'Time to follow up');
   const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : x.stage === 'Reached out' || x.stage === 'Shortlist' || !x.logs.length ? ['Draft message', `#coffee/${x.id}/reach`] : ['Draft message', `#coffee/${x.id}/reach`];
-  const start = !due.length && !inMotion;
+  const start0 = !due.length && !inMotion;
   const firsts = recon.length ? recon : A.filter(x => x.fit && !x.stage).sort((a, b) => b.score - a.score).slice(0, 3);
+  const start = start0 || (!due.length && inMotion < 3 && firsts.length > 0);
   const missing = noCo().length, setupTasks = [
     !list(c.companies).length && ['target', 'Pick the companies you\'re going after', 'LINKUP puts people there first.', '<a class="btn sm" href="#goal">Pick companies</a>'],
     missing > 20 && ['edit', 'Fill in who matters', `${plural(missing, 'person is', 'people are')} missing a company. LinkedIn left it out.`, '<a class="btn sm" href="#fill">Fill in</a>'],
@@ -54,7 +55,7 @@ function vToday() {
   <div class="hero">
     <div style="flex:1 1 520px;min-width:0">
       <p class="eyebrow">${esc(longDate())}</p>
-      <h1 class="h1">${due.length ? `${due.length === 1 ? '1 person needs' : due.length + ' people need'}<br>you today.` : start ? (firsts.length && A.length > 20 ? `${num(A.length)} people are in.<br><span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up.<br><span class="soft">Here's where to start.</span>`) : `You're caught up.<br><span class="soft">Nice work.</span>`}</h1>
+      <h1 class="h1">${due.length ? `${due.length === 1 ? '1 person needs' : due.length + ' people need'}<br>you today.` : start ? (!start0 ? `You're caught up.<br><span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in.<br><span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up.<br><span class="soft">Here's where to start.</span>`) : `You're caught up.<br><span class="soft">Nice work.</span>`}</h1>
       <p class="lede" style="margin-top:20px">${goalLine}</p>
       ${S.viewOnly ? '' : `<div class="row" style="gap:10px;margin-top:22px;flex-wrap:wrap"><button class="btn" data-act="add">${ic('plus')} Add a person</button><button class="btn" data-act="log">${ic('mic')} Log a chat</button></div>
       <p class="mute sm" style="margin-top:10px">Just met someone? Log a chat adds them and your notes in one go.</p>`}
@@ -178,6 +179,7 @@ function vPeople() {
 
 /* ---------- Groups ---------- */
 const GIDEAS = {
+  tgt: ['At my target companies', x => x.why.includes('Target company'), n => plural(n, 'person works', 'people work') + ' at the companies you picked'],
   rec: ['Recruiters', x => x.type === 'Recruiter', n => plural(n, 'recruiter') + ' in your network'],
   role: ['In my field', x => x.why.includes('Target role'), n => plural(n, 'person works', 'people work') + ' in the role you want'],
   alum: ['Alumni', x => x.why.includes('Alumni'), n => plural(n, 'person', 'people') + ' from your school'],
@@ -240,7 +242,7 @@ function vPipeline() {
   <div style="margin-top:44px;position:relative">
     <div class="track" aria-hidden="true"><i></i></div>
     <div class="pipe" style="--n:${st.length}">
-    ${st.map((s, i) => { const cards = inP.filter(x => x.stage === s).sort((a, b) => b.score - a.score); const end = i === st.length - 1; return `<section class="col" data-stage="${esc(s)}" aria-label="${esc(s)}">
+    ${st.map((s, i) => { const cards = inP.filter(x => x.stage === s).sort((a, b) => b.score - a.score); const end = i === st.length - 1; return `<section class="col ${!cards.length && i ? 'empty' : ''}" data-stage="${esc(s)}" aria-label="${esc(s)}">
       <span class="node ${end ? 'end' : ''}" aria-hidden="true" style="display:block"></span>
       <div class="row" style="gap:8px;margin:16px 0 14px"><h2 class="h3" style="color:${end ? 'var(--acc)' : 'var(--ink)'}">${esc(s)}</h2><span class="mute">${cards.length}</span></div>
       <div class="stack drop-hint" style="gap:10px;min-height:60px">

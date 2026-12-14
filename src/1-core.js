@@ -184,4 +184,7 @@ function bars(w) {
 }
 const noCo = () => S.all.filter(x => x.src === 'li' && !x.company);
 const roleLine = x => [x.position, x.company].filter(Boolean).join(', ');
-const howKnow = x => x.from ? 'Intro from ' + x.from : x.metAt ? x.metAt : x.logs.length ? 'Coffee chat, ' + fmtD(x.logs[x.logs.length - 1].date) : x.src === 'li' && x.connected ? 'LinkedIn, ' + conWhen(x.connected) : x.src === 'li' ? 'LinkedIn' : 'Added by you';
+const howKnow = x => x.from ? 'Intro from ' + x.from : x.metAt ? x.metAt : x.src === 'li' && x.connected ? 'LinkedIn, ' + conWhen(x.connected) : x.src === 'li' ? 'LinkedIn' : x.logs.length ? 'Coffee chat, ' + fmtD(x.logs[x.logs.length - 1].date) : 'Added by you';
+// the goal as one sentence: "product roles at Microsoft and NVIDIA"
+const andList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
+const goalText = (c = C()) => { const co = list(c.companies), g = (c.goal || '').trim(); const cs = co.length > 3 ? co.slice(0, 3).join(', ') + ' and ' + (co.length - 3) + ' more' : andList(co); return g ? g + ' roles' + (co.length ? ' at ' + cs : '') : co.length ? 'roles at ' + cs : ''; };

@@ -169,7 +169,7 @@ function rAdd() {
       <label class="field" style="margin-top:6px"><span style="color:var(--ink);font-weight:500">Why did you meet ${esc(splitName(f.name).first || 'them')}?</span><textarea id="afWhy" class="note" style="min-height:70px" placeholder="Met at the career fair. Wants to talk about AI roles.">${esc(f.why || '')}</textarea></label>
       <div class="row" style="flex-wrap:wrap;gap:8px"><span class="mute">Who sent you?</span>${['No one', ...recent.map(x => x.name)].map(n => `<button class="chip ${(A.from || 'No one') === n ? 'on' : ''}" data-afrom="${esc(n)}">${esc(n)}</button>`).join('')}<input id="afFrom" placeholder="Someone else" value="${esc(A.from && !['No one', ...recent.map(x => x.name)].includes(A.from) ? A.from : '')}" style="border:0;outline:0;border-radius:999px;background:var(--track);padding:9px 14px;width:150px" list="names2"><datalist id="names2">${S.all.filter(y => y.logs.length).slice(0, 100).map(y => `<option value="${esc(y.name)}">`).join('')}</datalist></div>
       ${c.groups.length ? `<div class="stack" style="gap:8px"><span class="mute">Groups</span>${groupPicker(A.groups || [], g => `data-agrp="${esc(g.id)}"`, 'add')}</div>` : ''}
-      <div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn pri" data-act="addsave">Add ${esc(splitName(f.name).first || 'person')}</button></div>
+      ${A.dup && S.byId.get(A.dup) ? (() => { const ex = S.byId.get(A.dup); return `<div class="card" style="padding:14px 16px;box-shadow:inset 0 0 0 1px var(--accGlow)"><p style="font-weight:500">You already have a ${esc(ex.name)}${roleLine(ex) ? ` <span class="mute" style="font-weight:400">(${esc(roleLine(ex))})</span>` : ''}.</p><p class="mute sm" style="margin-top:2px">Same person, or someone new?</p><div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap"><button class="btn sm pri" data-act="dupsame">Same person, update them</button><button class="btn sm" data-act="dupnew">Someone new</button></div></div>`; })() : `<div class="row" style="justify-content:flex-end;gap:8px;margin-top:8px"><button class="btn pri" data-act="addsave">Add ${esc(splitName(f.name).first || 'person')}</button></div>`}
     </div></div></div>`, 'add'); return;
   }
   openOv(`<div class="sheet" role="dialog" aria-labelledby="anh"><div class="sheeth"><h2 id="anh">Add someone new</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
@@ -200,7 +200,16 @@ function addSave() {
   const name = $('#afName').value.trim(); if (!name) { toast('Add their name first.'); return; }
   const A = S.add, why = $('#afWhy').value.trim(), typedFrom = $('#afFrom').value.trim(), from = typedFrom || (A.from && A.from !== 'No one' ? A.from : '');
   const u = $('#afUrl').value.trim(); const ex = findByName(name);
-  if (ex && ex.name.toLowerCase() === name.toLowerCase()) { closeOv(); toast(`${ex.name} is already in your network.`); if (S.view !== 'setup') go('#p/' + ex.id); return; }
+  if (ex && ex.name.toLowerCase() === name.toLowerCase() && !A.dupNew) {
+    if (A.dupSame === ex.id) { // same person: fill in what you typed, keep what you had
+      const cur = S.people[ex.id] || {}, role = $('#afRole').value.trim(), co = $('#afCo').value.trim(), url = fixUrl(u);
+      const patch = { groups: [...new Set([...(ex.groups || []), ...(A.groups || [])])] };
+      if (role) patch.position = role; if (co) patch.company = co; if (role || co) patch.edited = true; if (url) patch.url = url; if (from) patch.from = from;
+      if (why) { patch.metAt = cur.metAt || why.slice(0, 160); patch.logs = [{ date: today(), at: Date.now(), summary: why, actions: [] }, ...(cur.logs || [])]; }
+      savePerson(ex.id, patch); closeOv(); toast(`Updated ${ex.first || ex.name}.`); if (S.view !== 'setup') go('#p/' + ex.id); return;
+    }
+    syncAdd(); A.dup = ex.id; rAdd(); return;
+  }
   const id = newId();
   savePerson(id, { ...splitName(name), position: $('#afRole').value.trim(), company: $('#afCo').value.trim(), url: fixUrl(u), src: 'manual', from, metAt: why ? why.slice(0, 160) : '', notes: '', groups: A.groups || [], logs: why ? [{ date: today(), at: Date.now(), summary: why, actions: [] }] : [] });
   closeOv(); toast(`Added ${splitName(name).first}.`); if (S.view !== 'setup') go('#p/' + id);

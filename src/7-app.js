@@ -83,7 +83,9 @@ D.addEventListener('click', e => {
   else if (a === 'add') { closeOv(); openAdd(); }
   else if (a === 'addshot') $('#imgIn').click();
   else if (a === 'addtype') { S.add = { mode: 'form', f: {} }; rAdd(); }
-  else if (a === 'addsave') addSave();
+  else if (a === 'addsave') { if (S.add) { S.add.dup = null; S.add.dupNew = false; S.add.dupSame = null; } addSave(); }
+  else if (a === 'dupsame') { S.add.dupSame = S.add.dup; addSave(); }
+  else if (a === 'dupnew') { S.add.dupNew = true; S.add.dup = null; addSave(); }
   else if (a === 'newgroup') openNewGroup();
   else if (a === 'import') { if (S.ov) closeOv(); $('#fileIn').click(); }
   else if (a === 'sample') loadSample();

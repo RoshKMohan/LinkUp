@@ -61,7 +61,7 @@ function vGoal() {
     <div class="colMain stack" style="gap:24px">
       <section class="card" style="padding:10px 28px 18px" aria-label="Target companies"><div class="cardh"><h2>Target companies</h2><span class="mute">Dream companies are shown first everywhere</span></div>
         ${!all.length ? '<p class="mute" style="margin-top:12px">Add the companies you\'re going after. People there show up first everywhere.</p>' : ''}${dream.length ? `<p class="cap" style="margin-top:10px">Dream</p>${dream.map(n => coRow(n, true)).join('')}` : ''}
-        ${strong.length ? `<p class="cap" style="margin-top:18px">Also interested</p>${strong.map(n => coRow(n, false)).join('')}` : ''}
+        ${strong.length ? `<p class="cap" style="margin-top:18px">${dream.length ? "Also interested" : "Your companies"}</p>${strong.map(n => coRow(n, false)).join('')}` : ''}
         <form class="row" id="addCo" style="margin-top:14px;gap:8px"><input id="coIn" placeholder="Add a company" style="flex:1;min-width:0;border:0;outline:0;border-radius:12px;background:var(--well);padding:11px 13px"><button class="btn">${ic('plus')}Add</button></form>
       </section>
       ${S.sharp || list(c.roles).length || c.school || c.about ? '' : `<button class="card pad row" data-act="sharp" style="text-align:left;gap:14px;width:100%"><span class="ib" aria-hidden="true">${ic('plus')}</span><span class="grow stack"><span style="font-weight:500">Make it sharper</span><span class="mute sm">Extra job titles, your school for alumni, and a line about you for drafts</span></span></button>`}
@@ -95,7 +95,7 @@ function vSettings() {
   <h1 class="h2">Settings</h1><p class="mute" style="margin-top:10px;font-size:17px">Your setup and your data, in one place.</p>
   <h2 class="cap" style="margin:40px 0 12px">Your setup</h2>
   <section class="card" style="padding:8px 24px">
-    ${row('target', 'Your goal', esc(c.goal) + (list(c.companies).length ? ' at ' + plural(list(c.companies).length, 'company', 'companies') : ''), '<a class="btn sm" href="#goal">Edit</a>', false)}
+    ${row('target', 'Your goal', esc(goalText(c) || 'Not set yet'), '<a class="btn sm" href="#goal">Edit</a>', false)}
     ${row('groups', 'Groups', plural(c.groups.length, 'group'), '<a class="btn sm" href="#groups">Manage</a>')}
     ${row('down', 'Import a LinkedIn file', c.imported ? 'Last import: ' + esc(fmtD(c.imported)) + ', ' + num(c.count || 0) + ' people. New people are added, nobody is duplicated.' : c.sample ? "You're using sample people. Import your own to replace them." : 'The zip from LinkedIn works. No need to unzip.', '<button class="btn sm" data-act="import">Import</button>')}
     ${noCo().length > 20 ? row('edit', 'Fill in who matters', plural(noCo().length, 'person has', 'people have') + ' no company yet. LinkedIn\'s file left jobs out.', '<a class="btn sm" href="#fill">Fill in</a>') : ''}
