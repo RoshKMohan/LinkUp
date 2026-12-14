@@ -1,1 +1,1 @@
-Updates that arrive with one click, plus a snooze menu, adding people from Today and clearer filters.
+Behind-the-scenes improvements to how LINKUP updates. Nothing else changes.

@@ -36,11 +36,10 @@ jobs:
         run: node -c app/app.js && node scripts/make-manifest.js
       # Staged publishing: this only puts the new version in npm's queue.
       # Nothing goes live until Rosh approves it on npmjs.com with his two-factor code.
+      # No key is stored anywhere: npm trusts this exact workflow (trusted publishing, stage only).
       - name: Stage on npm for approval
         if: steps.check.outputs.new == 'yes'
         run: npm stage publish --provenance --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
 
   # After a version is approved, jsDelivr can keep serving the old "latest" for a while.
   # This asks it to refresh every few hours. It changes nothing on its own.

@@ -176,7 +176,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.1.0', RELEASED = 'December 2026';
+const VERSION = '1.1.1', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
   const cfg = { ...(S.cfg || {}) }; delete cfg.movedPrivate;
