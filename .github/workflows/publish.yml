@@ -1,9 +1,12 @@
 name: Publish a LINKUP update
 
-# Runs only when a version tag like v1.2.0 is pushed, and only from this repository.
+# Runs when package.json changes on main (a new version), or when started by hand from the Actions tab.
+# It skips quietly if that version is already on npm.
 on:
   push:
-    tags: ['v*.*.*']
+    branches: [main]
+    paths: ['package.json']
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -21,13 +24,21 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
       - name: Use a current npm (needed for trusted publishing)
         run: npm install -g npm@latest
+      - name: Is this version new?
+        id: check
+        run: |
+          V=$(node -p "require('./package.json').version")
+          if npm view "linkup-crm@$V" version >/dev/null 2>&1; then echo "new=no" >> "$GITHUB_OUTPUT"; echo "linkup-crm@$V is already published"; else echo "new=yes" >> "$GITHUB_OUTPUT"; fi
       - name: Check the code and write the update manifest
+        if: steps.check.outputs.new == 'yes'
         run: node -c app/app.js && node scripts/make-manifest.js
       # First release: uses the short-lived NPM_TOKEN secret.
       # After that, npm's trusted publishing lets this workflow publish with no stored key at all.
       - name: Publish to npm
+        if: steps.check.outputs.new == 'yes'
         run: npm publish --provenance --access public
         env:
           NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
       - name: Tell jsDelivr there is a new version
+        if: steps.check.outputs.new == 'yes'
         run: curl -fsS "https://purge.jsdelivr.net/npm/linkup-crm@latest/update.css" || true

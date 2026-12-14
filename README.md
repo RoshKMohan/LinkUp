@@ -119,7 +119,7 @@ To rebuild `app/app.js` after editing `src/`:
 (echo "(()=>{'use strict';"; cat src/*.js; echo "})();") > app/app.js
 ```
 
-To release a new version: build `app/app.js`, set the same version in `package.json`, `src/2-data.js` (`VERSION`) and `app/index.html` (`BUILT`), write one line in `UPDATE_NOTES.txt`, then push a tag such as `v1.2.0`. The GitHub Action publishes it.
+To release a new version: build `app/app.js`, set the same version in `package.json`, `src/2-data.js` (`VERSION`) and `app/index.html` (`BUILT`), write one line in `UPDATE_NOTES.txt`, then push to `main`. The GitHub Action sees the new version in `package.json` and publishes it (it skips versions already on npm).
 
 ```bash
 # (release steps above)
