@@ -1,8 +1,8 @@
 (()=>{'use strict';
-/* LINKUP: one copy of the app per page, even if the loader had to fall back while an update was still arriving */
+/* LinkUp: one copy of the app per page, even if the loader had to fall back while an update was still arriving */
 if (window.__LINKUP_RUNNING) return;
 window.__LINKUP_RUNNING = true;
-/* LINKUP: core helpers, data model, storage */
+/* LinkUp: core helpers, data model, storage */
 const W = window, D = document;
 const $ = (s, r = D) => r.querySelector(s), $$ = (s, r = D) => [...r.querySelectorAll(s)];
 const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
@@ -10,7 +10,7 @@ const fixUrl = u => { u = String(u || '').trim(); if (u && !/^[a-z]+:/i.test(u) 
 const TAP = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'Tap' : 'Click';
 // split "id:a:b" from the end, so ids that contain ':' still work
 const cut = (s, n) => { const p = String(s).split(':'); return [p.slice(0, p.length - n).join(':'), ...p.slice(p.length - n)]; };
-// AI text: no em or en dashes in anything LINKUP writes for you
+// AI text: no em or en dashes in anything LinkUp writes for you
 const noDash = t => String(t == null ? '' : t).replace(/\s*[\u2014]\s*/g, ', ').replace(/\s+\u2013\s+/g, ', ').replace(/,\s*,/g, ',').trim();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -68,9 +68,15 @@ const P = {
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   upload: '<path d="M12 19V8M7 12.5l5-5 5 5M5 4h14"/>',
   bookmark: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
-  zip: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/>'
+  zip: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', pipe: '<rect x="4" y="4.5" width="4" height="10" rx="1.2"/><rect x="10" y="4.5" width="4" height="15" rx="1.2"/><rect x="16" y="4.5" width="4" height="7" rx="1.2"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.3-4A7.5 7.5 0 1 1 20 11.5z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', play: '<path d="M7 5.5v13l11-6.5z"/>'
 };
-const MARK = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"><path d="M50 79C50 70 49 62 50 54"/><path d="M50 67C43 63 33 58 25 50"/><path d="M50 61C58 57 67 51 75 43"/><path d="M50 55C46 45 42 37 36 29"/><path d="M50 55C54 45 58 36 63 25"/></g><g fill="currentColor"><circle cx="25" cy="50" r="7.4"/><circle cx="75" cy="43" r="7.4"/><circle cx="36" cy="28" r="7.4"/></g><circle cx="63" cy="22" r="9" fill="var(--acc)"/><circle cx="50" cy="86" r="7.2" fill="none" stroke="currentColor" stroke-width="6"/></svg>`;
+const MARK = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"><path d="M50 70V38"/><path d="M50 70C47 62 44 55 40 48"/><path d="M50 70C53 62 56 55 60 48"/><path d="M50 72C43 63 34 58 23 55"/><path d="M50 72C57 63 66 58 77 55"/><path d="M50 70C48 78 41 82 30 82"/><path d="M50 70C52 78 59 82 70 82"/></g><g fill="currentColor"><path transform="translate(50 36) rotate(0)" d="M0 0C11.5 -7.56 6.33 -21.06 0 -27C-6.33 -21.06 -11.5 -7.56 0 0Z"/><path transform="translate(41.5 39) rotate(-30)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(58.5 39) rotate(30)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(32 48) rotate(-62)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(68 48) rotate(62)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(22 55) rotate(-96)" d="M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"/><path transform="translate(78 55) rotate(96)" d="M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"/><path transform="translate(42 66) rotate(-118)" d="M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"/><path transform="translate(58 66) rotate(118)" d="M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"/></g></svg>`;
+// the growing tree: stems draw in, then the leaves open, one branch at a time
+const TREE_STEMS = ["M50 70V38", "M50 70C47 62 44 55 40 48", "M50 70C53 62 56 55 60 48", "M50 72C43 63 34 58 23 55", "M50 72C57 63 66 58 77 55", "M50 70C48 78 41 82 30 82", "M50 70C52 78 59 82 70 82"];
+const TREE_LEAVES = [["translate(50 36) rotate(0)", "M0 0C11.5 -7.56 6.33 -21.06 0 -27C-6.33 -21.06 -11.5 -7.56 0 0Z"], ["translate(41.5 39) rotate(-30)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(58.5 39) rotate(30)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(32 48) rotate(-62)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(68 48) rotate(62)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(22 55) rotate(-96)", "M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"], ["translate(78 55) rotate(96)", "M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"], ["translate(42 66) rotate(-118)", "M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"], ["translate(58 66) rotate(118)", "M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"]];
 const TAGLINE = 'Grow your network, one branch at a time.';
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 
@@ -174,7 +180,7 @@ function unbusy() { $('#toast').classList.remove('on'); }
 let cres = null;
 function confirmBox(title, body, ok, danger) {
   openOv(`<div class="sheet" role="alertdialog" aria-labelledby="cfh" style="max-width:480px"><h2 id="cfh" style="font-size:22px;font-weight:500;letter-spacing:-.02em">${esc(title)}</h2>${body ? `<p class="mute" style="margin-top:8px">${esc(body)}</p>` : ''}
-  <div class="row" style="justify-content:flex-end;margin-top:24px;gap:8px"><button class="btn" data-cf="0">Cancel</button><button class="btn ${danger ? 'line' : 'pri'}" data-cf="1">${esc(ok)}</button></div></div>`, 'confirm');
+  <div class="row" style="justify-content:flex-end;margin-top:24px;gap:8px"><button class="btn" data-cf="0">Cancel</button><button class="btn ${danger ? 'danger' : 'pri'}" data-cf="1">${esc(ok)}</button></div></div>`, 'confirm');
   setTimeout(() => { const b = $('[data-cf="0"]'); if (b) b.focus(); }, 30);
   return new Promise(r => cres = r);
 }
@@ -194,7 +200,7 @@ const howKnow = x => x.from ? 'Intro from ' + x.from : x.metAt ? x.metAt : x.src
 // the goal as one sentence: "product roles at Microsoft and NVIDIA"
 const andList = a => a.length < 3 ? a.join(' and ') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1];
 const goalText = (c = C()) => { const co = list(c.companies), g = (c.goal || '').trim(); const cs = co.length > 3 ? co.slice(0, 3).join(', ') + ' and ' + (co.length - 3) + ' more' : andList(co); return g ? g + ' roles' + (co.length ? ' at ' + cs : '') : co.length ? 'roles at ' + cs : ''; };
-/* LINKUP: LinkedIn import (CSV or zip), sample network, backup, delete */
+/* LinkUp: LinkedIn import (CSV or zip), sample network, backup, delete */
 function parseCSV(t) { const rows = []; let row = [], f = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; } else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += ch; } if (f || row.length) { row.push(f); rows.push(row); } return rows; }
 function pdate(s) { s = String(s || '').trim(); const m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3})[a-z]*[\s-]+(\d{4})$/); if (m) { const mi = MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); if (mi >= 0) return m[3] + '-' + pad(mi + 1) + '-' + pad(+m[1]); } if (isISO(s)) return s; const d = new Date(s); return isNaN(d) ? '' : iso(d); }
 function mkId(u, f, l, c) { const m = String(u || '').match(/linkedin\.com\/in\/([^/?#]+)/i); let s = m ? m[1] : ''; try { s = decodeURIComponent(s); } catch (e) {} s = s.replace(/[^A-Za-z0-9_\-.~@+]/g, '-').slice(0, 100); return s ? 'li-' + s : 'n-' + hash(f + '|' + l + '|' + c).toString(36); }
@@ -306,7 +312,7 @@ async function mergeManual(rows) {
   rebuild();
 }
 
-/* sample network: made-up people for trying LINKUP */
+/* sample network: made-up people for trying LinkUp */
 const FN = ['Alex', 'Maya', 'Daniel', 'Grace', 'Omar', 'Sofia', 'Ethan', 'Nina', 'Ravi', 'Chloe', 'Marco', 'Hannah', 'Kwame', 'Isabel', 'Tyler', 'Mei', 'Jamal', 'Elena', 'Noah', 'Fatima', 'Lucas', 'Zoe', 'Arjun', 'Olivia', 'Diego', 'Leah', 'Kenji', 'Amara', 'Ben', 'Rosa', 'Victor', 'Tara', 'Samir', 'Julia', 'Andre', 'Keisha', 'Felix', 'Hugo', 'Ines'];
 const LN = ['Chen', 'Patel', 'Johnson', 'Garcia', 'Kim', 'Williams', 'Okoye', 'Rossi', 'Murphy', 'Singh', 'Brown', 'Lopez', 'Ahmed', 'Davis', 'Martin', 'Silva', 'Clarke', 'Ito', 'Mensah', 'Walker', 'Haddad', 'Novak', 'Shah', 'Adams', 'Moreau', 'Baker', 'Cohen', 'Park'];
 const CO = [['Microsoft', 3], ['NVIDIA', 1], ['Snowflake', 1], ['Google', 3], ['Adobe', 1], ['Salesforce', 2], ['Stripe', 1], ['Amazon', 4], ['Meta', 2], ['Deloitte', 5], ['Accenture', 4], ['JPMorgan Chase', 4], ['Delta Air Lines', 4], ['The Home Depot', 4], ['Coca-Cola', 3], ['Georgia Tech', 3], ['Cisco', 2], ['IBM', 2], ['McKinsey and Company', 2], ['Bank of America', 4], ['Intuit', 1], ['UPS', 3], ['Truist', 3], ['State Farm', 3], ['Kroger', 2], ['EY', 3], ['Stealth startup', 2]];
@@ -359,7 +365,7 @@ async function loadSample() {
   if (!ready()) return;
   if (S.ov) closeOv();
   if (S.all.length && !C().sample) { if (!await confirmBox('Replace your network with sample people?', 'Your imported connections will be removed.', 'Use sample people', true)) return; }
-  // sample people live only in the page (rebuilt on each visit), so trying LINKUP adds almost nothing to storage
+  // sample people live only in the page (rebuilt on each visit), so trying LinkUp adds almost nothing to storage
   toast('Loading sample people…', true);
   for (const id of Object.keys(S.dbPeople)) { delete S.dbPeople[id]; await del('people/' + id); }
   for (const c of S.dbChunks) await del('net/' + c.id); S.dbChunks = [];
@@ -368,7 +374,7 @@ async function loadSample() {
 }
 async function clearAll() {
   if (!ready()) return;
-  if (!await confirmBox('Delete everything?', "Every person, note, chat and group in LINKUP will be erased. This can't be undone.", 'Delete my data', true)) return;
+  if (!await confirmBox('Delete everything?', "Every person, note, chat and group in LinkUp will be erased. This can't be undone.", 'Delete my data', true)) return;
   toast('Deleting…', true);
   const ids = Object.keys(S.dbPeople), ch = S.dbChunks.map(c => c.id);
   S.dbPeople = {}; S.dbChunks = []; S.cfg = null; rebuild(); render();
@@ -376,7 +382,7 @@ async function clearAll() {
   unbusy(); toast('All your data is deleted.'); go('#setup');
 }
 async function backupCsv() {
-  if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
+  if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   const qv = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, c = C();
   const gname = id => (c.groups.find(g => g.id === id) || {}).name || '';
   const head = ['First name', 'Last name', 'Title', 'Company', 'LinkedIn', 'Connected on', 'Fits goal', 'Stage', 'Next follow-up', 'Last talked', 'Groups', 'Who introduced you', 'Notes', 'Chat history'];
@@ -385,21 +391,21 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.1.2', RELEASED = 'December 2026';
+const VERSION = '1.2.0', RELEASED = 'December 2026';
 async function backup() {
-  if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
+  if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
   const cfg = { ...(S.cfg || {}) }; delete cfg.movedPrivate;
   const data = { app: 'LINKUP', format: 1, version: VERSION, exported: new Date().toISOString(), cfg, rows: S.dbChunks.flatMap(c => c.rows || []), people: S.dbPeople };
   try { await S.dl.save({ filename: 'linkup-backup-' + today() + '.json', data: JSON.stringify(data) }); toast('Backup saved. Keep it somewhere safe.'); } catch (e) { if (e && e.code !== 'declined') toast("Couldn't save the file here."); }
 }
-// a backup is a file anyone could have edited: keep only the shapes LINKUP writes, as plain text
+// a backup is a file anyone could have edited: keep only the shapes LinkUp writes, as plain text
 const OKID = id => typeof id === 'string' && /^[\w.~:@+-]{1,160}$/.test(id) && !/^\.+$/.test(id) && !['__proto__', 'constructor', 'prototype'].includes(id);
 const tx = (v, n = 4000) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '';
 const arr = v => Array.isArray(v) ? v : [];
 function cleanPerson(p) {
   const o = JSON.parse(JSON.stringify(p));
-  for (const k of ['first', 'last', 'company', 'position', 'email', 'src', 'connected', 'stage', 'stageAt', 'notes', 'metAt', 'why', 'next', 'from']) if (k in o) o[k] = tx(o[k]);
+  for (const k of ['first', 'last', 'company', 'position', 'email', 'src', 'connected', 'stage', 'stageAt', 'notes', 'metAt', 'why', 'next', 'from', 'snz', 'doneOn']) if (k in o) o[k] = tx(o[k]);
   if ('url' in o) o.url = safeUrl(o.url);
   if (o.recent != null) { if (typeof o.recent !== 'object' || Array.isArray(o.recent)) delete o.recent; else { o.recent.summary = arr(o.recent.summary).map(tx); o.recent.points = arr(o.recent.points).map(tx); const q = o.recent.question; o.recent.question = q && typeof q === 'object' && typeof q.q === 'string' ? { q: q.q, why: tx(q.why) } : null; } }
   if (o.about != null) { const ab = {}; if (typeof o.about === 'object' && !Array.isArray(o.about)) for (const k in o.about) if (/^\w{1,30}$/.test(k)) ab[k] = tx(o.about[k]); o.about = ab; }
@@ -407,7 +413,7 @@ function cleanPerson(p) {
   o.advice = arr(o.advice).filter(a => a && (typeof a === 'string' || typeof a === 'object')).slice(0, 50);
   o.logs = arr(o.logs).filter(l => l && typeof l === 'object' && !Array.isArray(l)).slice(0, 80).map(l => {
     l.at = isFinite(+l.at) && +l.at > 0 ? +l.at : Date.now() - Math.random() * 1e6;
-    l.actions = arr(l.actions).filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => ({ ...a, text: tx(a.text), due: tx(a.due, 10) }));
+    l.actions = arr(l.actions).filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => { const o = { ...a, text: tx(a.text), due: tx(a.due, 10) }; if (isFinite(+o.doneAt) && +o.doneAt > 0) o.doneAt = +o.doneAt; else delete o.doneAt; return o; });
     l.mentions = arr(l.mentions).filter(m => m && (typeof m === 'string' || typeof m === 'object'));
     for (const k of ['date', 'summary', 'raw', 'kind']) l[k] = tx(l[k], k === 'raw' ? 20000 : 4000);
     return l;
@@ -428,13 +434,13 @@ function cleanBackup(d) {
 }
 async function restoreFile(file) {
   if (!file || !ready()) return;
-  if (file.size > 60e6) { toast("That file is too big to be a LINKUP backup."); return; }
+  if (file.size > 60e6) { toast("That file is too big to be a LinkUp backup."); return; }
   let d; try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
-  if (!d || d.app !== 'LINKUP' || !Array.isArray(d.rows) || !d.people || typeof d.people !== 'object' || Array.isArray(d.people)) { toast("That isn't a LINKUP backup file. It should end in .json."); return; }
+  if (!d || d.app !== 'LINKUP' || !Array.isArray(d.rows) || !d.people || typeof d.people !== 'object' || Array.isArray(d.people)) { toast("That isn't a LinkUp backup file. It should end in .json."); return; }
   d = cleanBackup(d);
   if (!d.rows.length && !Object.keys(d.people).length) { toast("That backup has no people in it."); return; }
   const n = d.rows.length + Object.keys(d.people || {}).filter(id => !d.rows.some(r => r[0] === id)).length, when = typeof d.exported === 'string' && /^\d{4}-\d\d-\d\d/.test(d.exported) ? fmtD(d.exported.slice(0, 10)) : 'an earlier date';
-  if (!await confirmBox(`Restore your backup from ${when}?`, `${plural(n, 'person', 'people')} with their notes, chats and groups. ${S.all.length && !C().sample ? 'This replaces what\'s in this LINKUP now.' : ''}`, 'Restore', !!(S.all.length && !C().sample))) return;
+  if (!await confirmBox(`Restore your backup from ${when}?`, `${plural(n, 'person', 'people')} with their notes, chats and groups. ${S.all.length && !C().sample ? 'This replaces what\'s in this LinkUp now.' : ''}`, 'Restore', !!(S.all.length && !C().sample))) return;
   if (S.viewOnly || S.local) { toast('Make your own copy first. This shared one can\'t save.'); return; }
   try {
     toast('Restoring…', true);
@@ -452,10 +458,10 @@ async function restoreFile(file) {
 }
 function openUpdate() {
   const st = (n, t) => `<div class="row" style="gap:14px;padding:14px 0;border-top:${n > 1 ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:var(--ink);color:var(--bg)">${n}</span><span style="padding-top:3px;flex:1">${t}</span></div>`;
-  openOv(`<div class="sheet" role="dialog" aria-labelledby="uph" style="max-width:560px"><div class="sheeth"><h2 id="uph">Get the latest LINKUP</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  <p class="mute">You're on LINKUP ${VERSION} (${RELEASED}). Most updates arrive with the Update button in Settings, no copying needed. A fresh copy is only for the rare bigger change. Moving takes about a minute and keeps everything.</p>
-  <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LINKUP.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm ink" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
-  ${st(2, `<b style="font-weight:500">Make a fresh copy.</b> Open <a href="${APP_URL}" target="_blank" rel="noopener">the LINKUP link</a>, click <b style="font-weight:500">⋯</b> next to "LINKUP" at the top left, then <b style="font-weight:500">Duplicate</b>.`)}
+  openOv(`<div class="sheet" role="dialog" aria-labelledby="uph" style="max-width:560px"><div class="sheeth"><h2 id="uph">Get the latest LinkUp</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
+  <p class="mute">You're on LinkUp ${VERSION} (${RELEASED}). Most updates arrive with the Update button in Settings, no copying needed. A fresh copy is only for the rare bigger change. Moving takes about a minute and keeps everything.</p>
+  <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LinkUp.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm ink" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
+  ${st(2, `<b style="font-weight:500">Make a fresh copy.</b> Open <a href="${APP_URL}" target="_blank" rel="noopener">the LinkUp link</a>, click <b style="font-weight:500">⋯</b> next to "LinkUp" at the top left, then <b style="font-weight:500">Duplicate</b>.`)}
   ${st(3, `<b style="font-weight:500">Restore in the new copy.</b> On its first screen click <b style="font-weight:500">Restore a backup</b>, or go to Settings, then Restore from a backup, and pick the file.`)}</div>
   <p class="faint sm" style="margin-top:12px">Your old copy keeps working until you delete it.</p></div>`, 'update');
 }
@@ -465,41 +471,57 @@ function zipHelp(fname) {
   const names = (S.zipNames || []).filter(n => !/\/$/.test(n)), show = names.slice(0, 14);
   const basic = /basic/i.test(fname) || (names.some(n => /(^|\/)profile\.csv$/i.test(n)) && names.length < 40);
   openOv(`<div class="sheet" role="dialog" aria-labelledby="zh" style="max-width:600px"><div class="sheeth"><h2 id="zh">No connections in this zip</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  <p class="mute">LINKUP looked inside <b style="color:var(--ink);font-weight:500">${esc(fname)}</b> for a file called Connections.csv and didn't find one.</p>
-  <div style="margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--well);max-height:220px;overflow:auto"><p class="cap" style="margin-bottom:8px">What's inside (${names.length} file${names.length === 1 ? '' : 's'})</p>${show.map(n => `<p class="sm" style="padding:2px 0">${esc(n)}</p>`).join('') || '<p class="mute sm">Nothing LINKUP could read.</p>'}${names.length > show.length ? `<p class="mute sm">and ${names.length - show.length} more</p>` : ''}</div>
+  <p class="mute">LinkUp looked inside <b style="color:var(--ink);font-weight:500">${esc(fname)}</b> for a file called Connections.csv and didn't find one.</p>
+  <div style="margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--well);max-height:220px;overflow:auto"><p class="cap" style="margin-bottom:8px">What's inside (${names.length} file${names.length === 1 ? '' : 's'})</p>${show.map(n => `<p class="sm" style="padding:2px 0">${esc(n)}</p>`).join('') || '<p class="mute sm">Nothing LinkUp could read.</p>'}${names.length > show.length ? `<p class="mute sm">and ${names.length - show.length} more</p>` : ''}</div>
   ${basic ? `<p style="margin-top:16px;font-weight:500">This is LinkedIn's quick file</p>
   <p class="mute" style="margin-top:6px">LinkedIn sends two emails. The first file arrives within minutes and has your profile, but not your connections. The second, larger archive usually arrives within a day and includes <b style="color:var(--ink);font-weight:500">Connections.csv</b>. Import that one when it comes.</p>
   <p class="mute sm" style="margin-top:10px">Already have it? It's usually named something like "Complete_LinkedInDataExport".</p>` : `<p style="margin-top:16px;font-weight:500">Try this</p>
   <p class="mute" style="margin-top:6px">LinkedIn sometimes splits a large archive into more than one zip. Check your email or downloads for a second file and import that one. Or unzip the archive, find <b style="color:var(--ink);font-weight:500">Connections.csv</b>, and import that file on its own.</p>`}
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-close>Close</button><button class="btn ink" data-act="import">Choose another file</button></div></div>`, 'ziphelp');
 }
-/* LINKUP: page views */
-function bonsai(px, anim = true) {
-  if (anim && !S.animOK) return `<div class="bz" data-pend="1" style="width:${px}px;height:${px}px" role="img" aria-label="A bonsai with light flowing from the roots to the leaves"><div class="stage" style="transform:scale(${(px / 400).toFixed(4)})"><img src="bonsai.svg" alt=""></div></div>`;
-  const k = (px / 400).toFixed(4), T = W.TREE || { segs: [], glows: [], sparks: [] };
-  const segs = anim ? T.segs.map(s => `<span class="bpl" style="width:${s.z};height:${s.z};offset-path:path('${s.d}');animation-delay:${s.delay};--c0:${s.c0};--c1:${s.c1};--g:${s.g}"></span>`).join('') : '';
-  const sp = anim ? T.sparks.map(p => `<span class="bsp" style="width:${p.z};height:${p.z};offset-path:path('${p.d}');animation-delay:${p.delay}"></span>`).join('') : '';
-  const gl = anim ? T.glows.map(d => `<span class="blf" style="left:${d.x};top:${d.y};width:${d.s};height:${d.h || d.s};margin:${d.m};animation-delay:${d.delay}"></span>`).join('') : '';
-  return `<div class="bz" style="width:${px}px;height:${px}px" role="img" aria-label="A bonsai with light flowing from the roots to the leaves"><div class="stage" style="transform:scale(${k})"><img src="bonsai.svg" alt="">${gl}${segs}${sp}${anim ? '<span class="bcoral" style="left:203px;top:50px"></span>' : ''}</div></div>`;
+/* LinkUp: page views */
+/* the growing tree: shown while LinkUp maps a network or reads a note */
+function bonsai(px) {
+  return `<div class="sprout" style="width:${px}px;height:${px}px" role="img" aria-label="A tree growing, one branch at a time"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round">${TREE_STEMS.map((d, i) => `<path class="sst" pathLength="1" d="${d}" style="animation-delay:${(i * .09).toFixed(2)}s"/>`).join('')}</g><g fill="currentColor">${TREE_LEAVES.map(([tf, d], i) => `<g transform="${tf}"><path class="slf" d="${d}" style="animation-delay:${(.5 + i * .07).toFixed(2)}s"/></g>`).join('')}</g></svg></div>`;
 }
-const wordmark = (cls = '') => `<span class="${cls}" aria-label="LINKUP">${'LINKUP'.split('').map((c, i) => `<span class="wl" style="animation-delay:${(4.55 + i * .09).toFixed(2)}s" aria-hidden="true">${c}</span>`).join('')}</span>`;
+const GCOL = ['#3B6FE0', '#EE8F4A', '#2E9F78', '#8A6BDB', '#E0566B', '#2A97BF'];
+const gcol = gid => { const i = C().groups.findIndex(g => g.id === gid); return GCOL[(i < 0 ? 0 : i) % GCOL.length]; };
 
-const localNote = () => S.viewOnly && S.loaded ? `<div class="localnote">${ic('lock')}This is a shared LINKUP, so nothing you add here is saved. To get your own: click <b>⋯</b> next to "LINKUP" at the top left, then <b>Duplicate</b>.</div>` : S.local && S.loaded ? `<div class="localnote">${ic('lock')}You're not signed in to Claude, so nothing will be saved. <a href="https://claude.ai/login" target="_blank" rel="noopener">Sign in</a>, then open this link again.</div>` : '';
+const localNote = () => S.viewOnly && S.loaded ? `<div class="localnote">${ic('lock')}This is a shared LinkUp, so nothing you add here is saved. To get your own: click <b>⋯</b> next to "LinkUp" at the top left, then <b>Duplicate</b>.</div>` : S.local && S.loaded ? `<div class="localnote">${ic('lock')}You're not signed in to Claude, so nothing will be saved. <a href="https://claude.ai/login" target="_blank" rel="noopener">Sign in</a>, then open this link again.</div>` : '';
+// desktop: a sidebar. phone: a slim top bar, plus tabs along the bottom with Log a chat in the middle
 function header() {
-  const v = S.view, nav = [['today', 'Today'], ['pipeline', 'Pipeline'], ['people', 'People']];
-  const sub = ['person', 'coffee'].includes(v), cur = v === 'groups' ? 'people' : sub ? (S.backTo === 'groups' ? 'people' : S.backTo || 'people') : v;
-  return localNote() + `<header class="top"><div class="in">
-  <a class="brand" href="#today">${MARK}<span>LINKUP</span></a>
-  <nav class="seg" aria-label="Main">${nav.map(([k, l]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${l}</a>`).join('')}</nav>
+  const v = S.view, c = C(), A = S.all;
+  const sub = ['person', 'coffee'].includes(v), cur = sub ? (S.backTo || 'people') : v === 'fill' ? 'people' : v;
+  const moving = A.filter(x => c.stages.includes(x.stage)).length;
+  const nav = [['today', 'Today', 'cal', ''], ['pipeline', 'Pipeline', 'pipe', moving ? num(moving) : ''], ['people', 'People', 'groups', A.length ? num(A.length) : ''], ['groups', 'Groups', 'folder', ''], ['goal', 'My goal', 'target', '']];
+  const link = ([k, l, i, n]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span class="grow">${l}</span>${n ? `<span class="n">${n}</span>` : ''}</a>`;
+  const use = {}; A.forEach(x => x.groups.forEach(g => { use[g] = (use[g] || 0) + 1; }));
+  const gs = c.groups.slice().sort((a, b) => (use[b.id] || 0) - (use[a.id] || 0) || a.name.localeCompare(b.name));
+  const me = S.local ? ['!', 'Not signed in', 'Nothing is saved'] : S.viewOnly ? ['!', 'Shared copy', 'Nothing is saved'] : c.sample ? ['S', 'Sample network', 'Made-up people'] : ['', 'Your network', 'Private to your Claude'];
+  const tab = ([k, l, i]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`;
+  return localNote() + `<aside class="side" aria-label="LinkUp">
+  <a class="brand" href="#today">${MARK}<span>LinkUp</span></a>
+  <button class="sfind" data-act="ask">${ic('search')}<span class="grow">Search or ask</span><span class="kbd">Ctrl K</span></button>
+  <nav class="snav" aria-label="Main">${nav.map(link).join('')}</nav>
+  ${gs.length || !S.viewOnly ? `<div class="sgrp"><div class="sgh"><span>Groups</span>${S.viewOnly ? '' : `<button class="sadd" data-act="newgroup" aria-label="New group" title="New group">${ic('plus')}</button>`}</div>
+    ${gs.slice(0, 6).map(g => `<button class="sg ${v === 'people' && S.pf.f === 'g:' + g.id ? 'on' : ''}" data-gopen="${esc(g.id)}"><i style="background:${gcol(g.id)}"></i><span class="grow ellip">${esc(g.name)}</span></button>`).join('')}
+    ${gs.length > 6 ? `<a class="sg more" href="#groups">All ${gs.length} groups</a>` : !gs.length ? `<p class="faint sm" style="padding:4px 12px">No groups yet</p>` : ''}</div>` : ''}
   <div class="grow"></div>
-  <button class="askbtn" data-act="ask">${ic('search')}<span class="lbl">Ask your network</span><span class="kbd" style="margin-left:auto">Ctrl K</span></button>
-  <claude-share></claude-share>
-  <a class="me ${v === 'settings' ? 'on' : ''}" href="#settings" aria-label="Settings" title="Settings">${ic('gear')}</a>
-  </div></header>`;
+  <div class="sbot">${S.viewOnly || S.local ? '' : `<button data-act="import">${ic('upload')}<span>Import LinkedIn</span></button>`}<a href="#settings" class="${v === 'settings' ? 'on' : ''}" ${v === 'settings' ? 'aria-current="page"' : ''}>${ic('gear')}<span>Settings</span></a></div>
+  <a class="sme" href="#settings"><span class="sav">${me[0] || ic('lock')}</span><span class="stack" style="min-width:0"><b class="ellip">${me[1]}</b><span class="ellip">${me[2]}</span></span></a>
+  </aside>
+  <header class="mtop"><a class="brand" href="#today">${MARK}<span>LinkUp</span></a><span class="grow"></span><button class="ib ghost" data-act="ask" aria-label="Search or ask">${ic('search')}</button><button class="ib ghost" data-act="menu" aria-label="More" aria-haspopup="dialog">${ic('menu')}</button></header>
+  <nav class="tabs" aria-label="Main">${tab(['today', 'Today', 'cal'])}${tab(['pipeline', 'Pipeline', 'pipe'])}<button class="tlog" data-act="log" aria-label="Log a chat"><span>${ic('mic')}</span></button>${tab(['people', 'People', 'groups'])}${tab(['groups', 'Groups', 'folder'])}</nav>`;
 }
-const dock = (extra = '') => `<div class="dock">${extra}<button class="logbtn" data-act="log"><span class="mic">${ic('mic')}</span>Log a chat <span class="kbd">Space</span></button></div>`;
+function openMenu() {
+  const item = (href, icn, l, act) => act ? `<button class="mi" data-act="${act}">${ic(icn)}<span>${l}</span></button>` : `<a class="mi" href="${href}">${ic(icn)}<span>${l}</span></a>`;
+  openOv(`<div class="sheet menu" role="dialog" aria-label="More"><div class="row" style="justify-content:space-between;padding:6px 6px 10px 12px"><span class="cap">More</span><button class="ib ghost" data-close aria-label="Close">${ic('x')}</button></div>
+  ${item('#goal', 'target', 'My goal')}${S.viewOnly || S.local ? '' : item('', 'upload', 'Import LinkedIn', 'import')}${item('#keep', 'phone', 'Get the app')}${item('#settings', 'gear', 'Settings')}</div>`, 'menu');
+}
+const dock = () => `<div class="dock"><button class="logbtn" data-act="log">${ic('mic')}<span>Log a chat</span><span class="kbd">Space</span></button></div>`;
 
 /* ---------- Today ---------- */
+const longDateY = () => new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 function vToday() {
   const A = S.all, c = C(), t = today();
   if (!A.length) return emptyNet();
@@ -508,75 +530,81 @@ function vToday() {
   const later = A.filter(x => x.next && ((x.next > addDays(t, 2) && x.next <= addDays(t, 9)) || zz(x))).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 6);
   const wk = (() => { const d = toD(t); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(mon); })();
   const chats = A.reduce((n, x) => n + x.logs.filter(l => l.date >= wk).length, 0), goalN = c.weekly || 5;
-  const days = [0, 1, 2, 3, 4].map(i => { const d = addDays(wk, i); return { l: 'MTWTF'[i], on: A.some(x => x.logs.some(l => l.date === d)) }; });
-  const circ = 251.3, dash = Math.min(1, chats / goalN) * circ;
+  const days = [0, 1, 2, 3, 4].map(i => { const d = addDays(wk, i); return { l: 'MTWTF'[i], on: A.some(x => x.logs.some(l => l.date === d)), now: d === t }; });
+  const circ = 113.1, dash = Math.min(1, chats / goalN) * circ;
   const stages = c.stages.map((s, i) => ({ s, n: A.filter(x => x.stage === s).length, i }));
-  const inMotion = stages.reduce((n, s) => n + s.n, 0);
-  const ramp = ['var(--rule)', 'var(--faint)', 'var(--mute)', 'var(--ink)', 'var(--ink)'];
+  const inMotion = stages.reduce((n, s) => n + s.n, 0), smax = Math.max(1, ...stages.map(s => s.n));
   const recon = A.filter(x => x.fit && !x.logs.length).sort((a, b) => b.score - a.score).slice(0, 3);
-  const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : 'Time to follow up');
-  const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : x.stage === 'Reached out' || x.stage === 'Shortlist' || !x.logs.length ? ['Draft message', `#coffee/${x.id}/reach`] : ['Draft message', `#coffee/${x.id}/reach`];
+  const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : x.logs.length ? 'Stay in touch · last chat ' + ago(x.lc).toLowerCase() : 'Time to follow up');
+  const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : ['Draft message', `#coffee/${x.id}/reach`];
   const start0 = !due.length && !inMotion;
-  const comingUp = later.length ? `<h2 class="h3" style="margin:28px 0 0;padding-bottom:6px">Coming up</h2>${later.map(x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute">${zz(x) ? '<span class="zzz" title="Snoozed">zzz</span> ' : ''}${esc(when(x.next))}</span></a>`).join('')}` : '';
   const firsts = recon.length ? recon : A.filter(x => x.fit && !x.stage).sort((a, b) => b.score - a.score).slice(0, 3);
   const start = start0 || (!due.length && inMotion < 3 && firsts.length > 0);
+  const fitN = A.filter(x => x.fit).length, reached = A.filter(x => x.fit && (x.logs.length || x.stage)).length;
+  // checked off this week: next steps ticked, plus check-ins with nothing written down
+  const wk0 = toD(wk).getTime() - 12 * 36e5, doneL = [];
+  A.forEach(x => { x.logs.forEach(l => (l.actions || []).forEach(a => { if (a.done && +a.doneAt >= wk0) doneL.push({ x, text: a.text, at: +a.doneAt }); })); if (/^\d{4}-\d\d-\d\d$/.test(x.doneOn || '') && x.doneOn >= wk) doneL.push({ x, text: 'Checked in', at: toD(x.doneOn).getTime() }); });
+  doneL.sort((a, b) => b.at - a.at);
+  const tabN = S.ftab || 'due';
   const missing = noCo().length, setupTasks = [
-    !list(c.companies).length && ['target', 'Pick the companies you\'re going after', 'LINKUP puts people there first.', '<a class="btn sm" href="#goal">Pick companies</a>'],
+    !list(c.companies).length && ['target', 'Pick the companies you\'re going after', 'LinkUp puts people there first.', '<a class="btn sm" href="#goal">Pick companies</a>'],
     missing > 20 && ['edit', 'Fill in who matters', `${plural(missing, 'person is', 'people are')} missing a company. LinkedIn left it out.`, '<a class="btn sm" href="#fill">Fill in</a>'],
     !c.imported && !c.sample && ['down', 'Bring in your LinkedIn file', 'When LinkedIn\'s email arrives, drop the zip in.', '<button class="btn sm" data-act="import">Import</button>'],
-    ['mic', 'Log a chat with someone you met recently', 'LINKUP pulls out next steps and remembers why you met.', '<button class="btn sm" data-act="log">Log a chat</button>']
+    ['mic', 'Log a chat with someone you met recently', 'LinkUp pulls out next steps and remembers why you met.', '<button class="btn sm" data-act="log">Log a chat</button>']
   ].filter(Boolean);
-  const goalLine = !c.goal ? `<a href="#goal" class="ul">Tell LINKUP what you're going after</a>` : `Going after <a href="#goal" class="ul">${esc(c.goal)}</a>${list(c.companies).length ? ` roles at <a href="#goal" class="ul">${esc(list(c.companies).slice(0, 2).join(', '))}${list(c.companies).length > 2 ? ' and ' + (list(c.companies).length - 2) + ' more' : ''}</a>` : ''}.`;
+  const pill = x => { const late = x.next < t, owed = x.open.some(a => a.due && a.due < t), w = when(x.next); return late && owed ? '<span class="fpill late">Overdue</span>' : late ? '<span class="fpill">Check in</span>' : w === 'Today' ? '<span class="fpill now">Today</span>' : `<span class="fpill">${esc(w)}</span>`; };
+  const frow = (x, i) => { const [al, ah] = action(x); return `<div class="frow ${S.snzOpen ? '' : 'rv'} ${S.snzOpen === x.id ? 'snzon' : ''}" style="animation-delay:${(.08 + i * .06).toFixed(2)}s">
+    <a class="fav" href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
+    <div class="fmain"><div class="fhead"><span class="stack" style="min-width:0"><a class="fname" href="#p/${esc(x.id)}">${esc(x.name)}</a><span class="mute sm ellip">${esc(roleLine(x))}</span></span>${pill(x)}</div>
+    <div class="fstep"><span class="ftext">${esc(reason(x))}</span><span class="fact"><a class="btn sm ${i === 0 ? 'pri' : ''}" href="${ah}">${al}</a><span class="snzwrap"><button class="ib sm" data-snooze="${esc(x.id)}" aria-label="Snooze ${esc(x.name)}" title="Snooze" aria-expanded="${S.snzOpen === x.id}">${ic('snooze')}</button>${S.snzOpen === x.id ? snzMenu(x) : ''}</span><button class="ib sm" data-done="${esc(x.id)}" aria-label="Mark done: ${esc(x.name)}" title="Done">${ic('check')}</button></span></div></div></div>`; };
+  const startRow = (x, i) => `<div class="frow rv" style="animation-delay:${(.08 + i * .06).toFixed(2)}s"><a class="fav" href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
+    <div class="fmain"><div class="fhead"><span class="stack" style="min-width:0"><a class="fname" href="#p/${esc(x.id)}">${esc(x.name)}</a><span class="mute sm ellip">${esc(roleLine(x))}</span></span></div>
+    <div class="fstep"><span class="ftext">${x.why.length ? esc(x.why.join(' · ')) : 'Fits your goal'}</span><span class="fact"><a class="btn sm ${i === 0 ? 'pri' : ''}" href="#coffee/${esc(x.id)}/reach">Reach out</a><button class="ib sm" data-shortlist="${esc(x.id)}" aria-label="Add ${esc(x.name)} to your shortlist" title="Add to shortlist">${ic('plus')}</button></span></div></div></div>`;
+  const later_ = x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute nowrap">${zz(x) ? '<span class="zzz" title="Snoozed">zzz</span> ' : ''}${esc(when(x.next))}</span></a>`;
+  const comingUp = later.length ? `<h3 class="subh">Coming up</h3>${later.map(later_).join('')}` : '';
+  const ftabs = [['due', 'Due now', due.length], ['up', 'Upcoming', later.length], ['done', 'Completed', doneL.length]];
+  const headline = due.length ? `${due.length === 1 ? '1 person needs' : due.length + ' people need'} you today` : start ? (!start0 ? `You're caught up. <span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in. <span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up. <span class="soft">Here's where to start.</span>`) : `You're caught up. <span class="soft">Nice work.</span>`;
+  const co = list(c.companies);
   return `<main>
   ${updBanner()}
   <div class="hero">
-    <div style="flex:1 1 520px;min-width:0">
-      <p class="eyebrow">${esc(longDate())}</p>
-      <h1 class="h1">${due.length ? `${due.length === 1 ? '1 person needs' : due.length + ' people need'}<br>you today.` : start ? (!start0 ? `You're caught up.<br><span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in.<br><span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up.<br><span class="soft">Here's where to start.</span>`) : `You're caught up.<br><span class="soft">Nice work.</span>`}</h1>
-      <p class="lede" style="margin-top:20px">${goalLine}</p>
-      ${S.viewOnly ? '' : `<div class="row" style="gap:10px;margin-top:22px;flex-wrap:wrap"><button class="btn" data-act="add">${ic('plus')} Add a person</button><button class="btn" data-act="log">${ic('mic')} Log a chat</button></div>
-      <p class="mute sm" style="margin-top:10px">Just met someone? Log a chat adds them and your notes in one go.</p>`}
-    </div>
-    <div class="card ring">
-      <svg width="88" height="88" viewBox="0 0 96 96" role="img" aria-label="${chats} of ${goalN} coffee chats this week"><circle cx="48" cy="48" r="40" fill="none" stroke="var(--track)" stroke-width="7"/>${chats ? `<circle cx="48" cy="48" r="40" fill="none" stroke="var(--ink)" stroke-width="7" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ}" transform="rotate(-90 48 48)"/>` : ''}<text x="48" y="55" text-anchor="middle" font-size="22" font-weight="500" fill="var(--ink)" font-family="Geist,Inter,sans-serif">${chats}/${goalN}</text></svg>
-      <div><p style="font-size:18px;font-weight:500">Coffee chats this week</p><p class="mute">${chats >= goalN ? 'Goal hit. Nice work this week.' : (goalN - chats) + ' more to hit your goal'}</p>
-      <div class="row" style="gap:5px;margin-top:10px" aria-hidden="true">${days.map(d => `<span class="stack" style="align-items:center;gap:4px;font-size:13px;color:var(--mute)"><span style="width:22px;height:6px;border-radius:3px;background:${d.on ? 'var(--ink)' : 'var(--track)'}"></span>${d.l}</span>`).join('')}</div></div>
-    </div>
+    <div class="ht"><div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><h1 class="h1">${headline}</h1>${c.sample ? `<a class="tag" href="#setup/2">Sample people · Use your own</a>` : ''}</div>
+      <p class="sub">${esc(longDateY())}</p>
+      ${!S.viewOnly && !A.some(x => x.logs.length) ? `<p class="mute sm" style="margin-top:6px">Just met someone? Log a chat adds them and your notes in one go.</p>` : ''}</div>
+    ${S.viewOnly ? '' : `<div class="row ha"><button class="btn" data-act="add">${ic('plus')}Add a person</button><button class="btn pri" data-act="log">${ic('mic')}Log a chat</button></div>`}
   </div>
-  ${!c.sample && c.kept !== 'done' && !c.keepHide && !S.inApp && S.deskState !== 'installed' ? `<div class="card row" style="margin:18px 0 20px;padding:14px 18px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic(PHONE ? 'phone' : 'desk')}</span><span class="grow stack" style="min-width:200px"><span style="font-weight:500">Keep LINKUP one click away</span><span class="mute sm">${PHONE ? 'Add it to your home screen.' : 'Install it as a desktop app, or bookmark this page.'}</span></span><a class="btn sm" href="#keep">Show me how</a><button class="ib" data-act="keephide" aria-label="Dismiss">${ic('x')}</button></div>` : ''}
+  ${!c.sample && c.kept !== 'done' && !c.keepHide && !S.inApp && S.deskState !== 'installed' ? `<div class="card row" style="margin:0 0 20px;padding:14px 18px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic(PHONE ? 'phone' : 'desk')}</span><span class="grow stack" style="min-width:200px"><span style="font-weight:500">Keep LinkUp one click away</span><span class="mute sm">${PHONE ? 'Add it to your home screen.' : 'Install it as a desktop app, or bookmark this page.'}</span></span><a class="btn sm" href="#keep">Show me how</a><button class="ib sm" data-act="keephide" aria-label="Dismiss">${ic('x')}</button></div>` : ''}
+  <div class="stats">
+    <a class="stat" href="#people" data-pf="fit"><span class="sl">${ic('target')}Fit your goal</span><b>${num(fitN)}</b><span class="ss">${fitN ? `${num(reached)} reached so far` : 'Set your goal to find them'}</span>
+      <span class="sbar" aria-hidden="true"><i style="width:${fitN ? Math.round(reached / fitN * 100) : 0}%"></i></span></a>
+    <a class="stat" href="#pipeline"><span class="sl">${ic('pipe')}In pipeline</span><b>${num(inMotion)}</b><span class="ss">${inMotion ? stages.filter(s => s.n).map(s => s.n + ' ' + s.s.toLowerCase()).slice(-2).join(' · ') : 'Shortlist someone to start'}</span>
+      <span class="scols" aria-hidden="true">${stages.map(s => `<i style="height:${6 + Math.round(s.n / smax * 26)}px;opacity:${(.35 + s.i * .16).toFixed(2)}"></i>`).join('')}</span></a>
+    <div class="stat"><span class="sl">${ic('chat')}<span class="wide">Coffee chats this week</span><span class="narrow">This week</span></span><b>${chats}<small> / ${goalN}</small></b><span class="ss">${chats >= goalN ? 'Goal hit. Nice work this week.' : (goalN - chats) + ' more to hit your goal'}</span>
+      <svg class="sring" width="46" height="46" viewBox="0 0 46 46" role="img" aria-label="${chats} of ${goalN} coffee chats this week"><circle cx="23" cy="23" r="18" fill="none" stroke="var(--track)" stroke-width="5"/>${chats ? `<circle cx="23" cy="23" r="18" fill="none" stroke="var(--acc)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${dash.toFixed(1)} ${circ}" transform="rotate(-90 23 23)"/>` : ''}</svg>
+      <span class="sdays" aria-hidden="true">${days.map(d => `<span class="${d.on ? 'on' : ''} ${d.now ? 'now' : ''}"><i></i>${d.l}</span>`).join('')}</span></div>
+  </div>
   <div class="cols">
-    ${start ? `<section class="card colMain" style="padding:10px 28px 18px" aria-label="Start here">
-      ${firsts.length ? `<div class="cardh"><h2>Start here</h2><span class="mute">${recon.length ? 'Fit your goal, never talked' : 'Fit your goal'}</span></div>
-      ${firsts.map((x, i) => `<div class="trow rv" style="animation-delay:${(.12 + i * .08).toFixed(2)}s"><a href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
-        <div class="t"><a class="r" href="#p/${esc(x.id)}">${esc(x.name)}</a><p class="mute" style="margin-top:3px">${esc(roleLine(x))}${x.why.length ? ' · ' + esc(x.why.join(', ')) : ''}</p></div><span></span>
-        <div class="row" style="gap:6px"><a class="btn ${i === 0 ? 'pri' : ''}" href="#coffee/${esc(x.id)}/reach">Reach out</a><button class="ib" data-shortlist="${esc(x.id)}" aria-label="Add ${esc(x.name)} to your shortlist" title="Add to shortlist">${ic('plus')}</button></div></div>`).join('')}` : ''}
-      ${comingUp}
-      <div class="cardh" style="${firsts.length || comingUp ? 'margin-top:22px' : ''}"><h2>${firsts.length ? 'Then' : 'Get set up'}</h2><span class="mute">A few minutes each</span></div>
-      ${setupTasks.map(([icn, t1, t2, btn]) => `<div class="row srow" style="gap:14px;padding:14px 0;border-top:1px solid var(--line)"><span class="ib" aria-hidden="true">${ic(icn)}</span><span class="grow stack"><span style="font-weight:500">${t1}</span><span class="mute sm">${t2}</span></span><span class="act">${btn}</span></div>`).join('')}
-    </section>` : `<section class="card colMain" style="padding:10px 28px 18px" aria-label="Today">
-      <div class="cardh"><h2>Today</h2><span class="mute">${due.length ? "Clear these and you're done" : 'Nothing due'}</span></div>
-      ${due.length ? due.map((x, i) => { const [al, ah] = action(x), w = when(x.next), late = x.next < t; return `<div class="trow ${S.snzOpen ? '' : 'rv'} ${S.snzOpen === x.id ? 'snzon' : ''}" style="animation-delay:${(.12 + i * .08).toFixed(2)}s">
-        <a href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
-        <div class="t"><a class="r" href="#p/${esc(x.id)}">${esc(reason(x))}</a><p class="mute" style="margin-top:3px">${esc(x.name)}${roleLine(x) ? ' · ' + esc(roleLine(x)) : ''}</p></div>
-        <span style="font-weight:500;white-space:nowrap;color:${late || w === 'Today' ? 'var(--ink)' : 'var(--mute)'}">${esc(w)}</span>
-        <div class="row" style="gap:6px"><a class="btn ${i === 0 ? 'pri' : ''}" href="${ah}">${al}</a>
-        <button class="ib" data-done="${esc(x.id)}" aria-label="Mark done">${ic('check')}</button><span class="snzwrap"><button class="ib" data-snooze="${esc(x.id)}" aria-label="Snooze" title="Snooze" aria-expanded="${S.snzOpen === x.id}">${ic('snooze')}</button>${S.snzOpen === x.id ? snzMenu(x) : ''}</span></div></div>`; }).join('')
-      : `<div class="trow"><p class="mute">No follow-ups due. Log a chat or reach out to someone worth reconnecting with.</p></div>`}
-      ${comingUp}
-      <p class="mute row" style="gap:8px;padding:16px 0 4px;border-top:1px solid var(--line)">${ic('check')}That's everything for now.</p>
+    ${start ? `<section class="card colMain fu" aria-label="Start here">
+      ${firsts.length ? `<div class="fuh"><h2>Start here</h2><span class="mute sm">${recon.length ? 'Fit your goal, never talked' : 'Fit your goal'}</span></div>${firsts.map(startRow).join('')}` : ''}
+      ${comingUp ? `<div class="fupad">${comingUp}</div>` : ''}
+      <div class="fuh" style="border-top:1px solid var(--line)"><h2>${firsts.length ? 'Then' : 'Get set up'}</h2><span class="mute sm">A few minutes each</span></div>
+      <div class="fupad">${setupTasks.map(([icn, t1, t2, btn], i) => `<div class="row srow" style="gap:14px;padding:14px 0;${i ? 'border-top:1px solid var(--line)' : ''}"><span class="ib" aria-hidden="true">${ic(icn)}</span><span class="grow stack"><span style="font-weight:500">${t1}</span><span class="mute sm">${t2}</span></span><span class="act">${btn}</span></div>`).join('')}</div>
+    </section>` : `<section class="card colMain fu" aria-label="Follow-ups">
+      <div class="fuh"><h2>Follow-ups</h2><span class="mute sm">${tabN === 'due' ? (due.length ? "Clear these and you're done" : 'Nothing due') : tabN === 'up' ? 'The next week or so' : 'Checked off this week'}</span></div>
+      <div class="ftabs" role="tablist" aria-label="Follow-ups">${ftabs.map(([k, l, n]) => `<button role="tab" aria-selected="${tabN === k}" class="${tabN === k ? 'on' : ''}" data-ftab="${k}">${l}<span class="n">${n}</span></button>`).join('')}</div>
+      ${tabN === 'due' ? (due.length ? due.map(frow).join('') : `<p class="mute fempty">No follow-ups due. Log a chat or reach out to someone worth reaching out to.</p>`)
+        : tabN === 'up' ? (later.length ? `<div class="fupad">${later.map(later_).join('')}</div>` : `<p class="mute fempty">Nothing coming up in the next week.</p>`)
+        : (doneL.length ? `<div class="fupad">${doneL.slice(0, 12).map(d => `<a class="later" href="#p/${esc(d.x.id)}">${av(d.x, 's')}<span class="t"><span style="font-weight:500">${esc(d.text)}</span> <span class="mute">${esc(d.x.name)}</span></span><span class="mute nowrap">${esc(DOW[new Date(d.at).getDay()])}</span></a>`).join('')}</div>` : `<p class="mute fempty">Nothing checked off yet this week. Tick a follow-up and it shows up here.</p>`)}
+      ${tabN === 'due' && comingUp ? `<div class="fupad">${comingUp}</div>` : ''}
     </section>`}
     <aside class="colSide">
+      <a class="goalcard" href="#goal"><span class="gl">${ic('target')}Networking goal</span><span class="gt">${c.goal ? esc(c.goal) : 'Set your goal'}</span><span class="gc">${co.length ? plural(co.length, 'target company', 'target companies') : 'Pick your target companies'}${ic('right')}</span></a>
       ${!start && !c.imported && !c.sample && !S.viewOnly ? `<div class="card pad"><h2 class="h3">Bring in your LinkedIn file</h2><p class="mute" style="margin:4px 0 12px">When LinkedIn's email arrives, drop the zip in. People you've added stay, and anyone already here is matched up.</p><button class="btn sm" data-act="import">${ic('down')} Import</button></div>` : ''}
-      ${inMotion ? `<a class="card pad" href="#pipeline" style="text-decoration:none;display:block">
-        <h2 class="h3">${plural(inMotion, 'person', 'people')} in motion</h2>
-        <div class="row" style="gap:3px;margin:14px 0 6px;height:8px" aria-hidden="true">${stages.map(s => `<span style="flex:${s.n || .3};height:8px;border-radius:4px;background:${ramp[Math.min(s.i, 4)]}"></span>`).join('')}</div>
-        ${stages.map((s, i) => `<div class="row" style="gap:10px;padding:8px 0;border-top:${i ? '1px solid var(--line)' : 'none'}"><span style="width:8px;height:8px;border-radius:50%;background:${ramp[Math.min(s.i, 4)]}"></span><span class="grow">${esc(s.s)}</span><span style="${i === stages.length - 1 ? 'font-weight:600' : ''}">${s.n}</span></div>`).join('')}
-      </a>` : ''}
-      ${recon.length && !start ? `<div class="card" style="padding:24px 24px 12px"><h2 class="h3">Worth reaching out to</h2><p class="mute" style="margin:2px 0 8px">Fit your goal, never talked.</p>
-      ${recon.map(x => `<a class="sidelink" href="#p/${esc(x.id)}">${av(x, 's')}<span class="stack grow" style="min-width:0"><span style="font-weight:500">${esc(x.name)}</span><span class="mute ellip">${esc(roleLine(x))}</span></span>${ic('right', 'faint')}</a>`).join('')}</div>` : ''}
+      ${recon.length && !start ? `<div class="card sidecard"><h2 class="h3">Worth reaching out to</h2><p class="mute sm" style="margin:2px 0 6px">Fit your goal, never talked.</p>
+      ${recon.map(x => `<div class="sidelink">${av(x, 's')}<span class="stack grow" style="min-width:0"><a href="#p/${esc(x.id)}" style="font-weight:500;text-decoration:none">${esc(x.name)}</a><span class="mute sm">${esc(roleLine(x))}</span>${x.why.length ? `<span class="faint sm">${esc(x.why.join(' · '))}</span>` : ''}<a class="sm acc" href="#coffee/${esc(x.id)}/reach" style="text-decoration:none;font-weight:500;margin-top:2px">Reach out</a></span><button class="ib sm" data-shortlist="${esc(x.id)}" aria-label="Add ${esc(x.name)} to your shortlist" title="Add to shortlist">${ic('plus')}</button></div>`).join('')}
+      <a class="sideall" href="#people" data-pf="fit">See everyone who fits</a></div>` : ''}
     </aside>
   </div>
-  ${C().sample ? '<p class="mute" style="margin-top:44px">Sample people. Names and details are made up. <a href="#settings">Import your own</a></p>' : ''}
   </main>${dock()}`;
 }
 function snzMenu(x) {
@@ -597,9 +625,9 @@ function groupPicker(sel, attr, key, extra = '') {
 }
 const FDESC = { all: 'Everyone in your network.', fit: 'People at your target companies, in your target role, or recruiters there.', talked: "People you've logged a chat with.", intros: 'People someone introduced you to.', quiet: "People you talked to, but not in the last 4 months." };
 function emptyNet() {
-  return `<main><p class="eyebrow">Welcome to LINKUP</p><h1 class="h1">Let's bring in<br><span class="soft">your network.</span></h1>
-  <p class="lede">Import your LinkedIn connections, or try LINKUP with made-up sample people first.</p>
-  <div class="row" style="margin-top:32px;flex-wrap:wrap">${S.viewOnly ? '<button class="btn pri lg" data-act="howcopy">Get my own LINKUP</button>' : '<a class="btn pri lg" href="#setup">Set up LINKUP</a>'}<button class="btn lg" data-act="sample">Try with sample people</button></div></main>${dock()}`;
+  return `<main><div class="emptyhero">${bonsai(120)}<h1 class="h1" style="margin-top:18px">Let's bring in your network.</h1>
+  <p class="lede" style="margin:12px auto 0">Import your LinkedIn connections, or try LinkUp with made-up sample people first.</p>
+  <div class="row" style="margin-top:28px;flex-wrap:wrap;justify-content:center">${S.viewOnly ? '<button class="btn pri lg" data-act="howcopy">Get my own LinkUp</button>' : '<a class="btn pri lg" href="#setup">Set up LinkUp</a>'}<button class="btn lg" data-act="sample">Try the demo</button></div></div></main>${dock()}`;
 }
 
 /* ---------- People ---------- */
@@ -617,7 +645,6 @@ function prow(x, i) {
   <span class="row hide-s" style="gap:8px;min-width:0"><span class="ellip" style="color:${x.from ? 'var(--ink)' : 'var(--mute)'}">${esc(howKnow(x))}</span><span class="act pill" style="margin-left:auto">Open</span></span>
   <span class="hide-s" style="color:${x.lc ? 'var(--ink)' : 'var(--faint)'};white-space:nowrap">${esc(ago(x.lc))}</span>${bars(x.warm)}</a>`;
 }
-function peopleTabs(on) { return `<div class="seg" role="tablist" aria-label="People view"><a href="#people" role="tab" aria-selected="${on === 'people'}" class="${on === 'people' ? 'on' : ''}">Everyone</a><a href="#groups" role="tab" aria-selected="${on === 'groups'}" class="${on === 'groups' ? 'on' : ''}">Groups</a></div>`; }
 function vPeople() {
   const A = S.all, c = C(), t = today();
   if (!A.length) return emptyNet();
@@ -634,11 +661,10 @@ function vPeople() {
   const quiet = A.filter(x => x.logs.length && daysBetween(x.lc, t) > 120).sort((a, b) => a.lc < b.lc ? 1 : -1).slice(0, 3);
   const block = (arr, n, key, label, color) => arr.length ? `<h2 class="gh cap" style="color:${color}">${label}</h2>${arr.slice(0, n).map(prow).join('')}${arr.length > n ? `<button class="mute" style="display:block;margin:4px 16px 6px;padding:10px 0" data-more="${key}">Show all ${num(arr.length)} →</button>` : ''}` : '';
   return `<main>
-  ${peopleTabs('people')}
-  <div class="hero" style="margin-top:24px"><div><p class="eyebrow">Your network</p><h1 class="h1">${num(A.length)} people.<br><span class="soft">${num(fitN)} fit your goal.</span></h1></div>
-  <div class="row" style="gap:8px"><button class="btn" data-act="import">${ic('down')}${c.imported ? 'Import update' : 'Import LinkedIn file'}</button><button class="btn ink" data-act="add">${ic('plus')}Add a person</button></div></div>
-  ${noCo().length > 20 ? `<div class="card row" style="margin-top:32px;padding:16px 20px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('edit')}</span><span class="grow stack" style="min-width:220px"><span style="font-weight:500">${plural(noCo().length, 'person has', 'people have')} no company yet</span><span class="mute sm">LinkedIn's file left jobs out. Add them for the people who matter and LINKUP can match them to your goal.</span></span><a class="btn sm ink" href="#fill">Fill in who matters</a></div>` : ''}
-  <label class="search" style="margin-top:${noCo().length > 20 ? 16 : 40}px">${ic('search', 'faint')}<span class="sr">Find a person</span><input id="pq" value="${esc(S.pf.q)}" placeholder="Find a name, a company, or what you talked about" autocomplete="off"><span class="kbd">/</span></label>
+  <div class="hero"><div class="ht"><h1 class="h1">People</h1><p class="sub">${plural(A.length, 'contact')} · ${num(fitN)} fit your goal</p></div>
+  <div class="row ha"><button class="btn" data-act="import">${ic('down')}${c.imported ? 'Import update' : 'Import LinkedIn file'}</button><button class="btn pri" data-act="add">${ic('plus')}Add a person</button></div></div>
+  ${noCo().length > 20 ? `<div class="card row" style="margin-top:4px;padding:16px 20px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('edit')}</span><span class="grow stack" style="min-width:220px"><span style="font-weight:500">${plural(noCo().length, 'person has', 'people have')} no company yet</span><span class="mute sm">LinkedIn's file left jobs out. Add them for the people who matter and LinkUp can match them to your goal.</span></span><a class="btn sm ink" href="#fill">Fill in who matters</a></div>` : ''}
+  <label class="search" style="margin-top:${noCo().length > 20 ? 16 : 0}px">${ic('search', 'faint')}<span class="sr">Find a person</span><input id="pq" value="${esc(S.pf.q)}" placeholder="Find a name, a company, or what you talked about" autocomplete="off"><span class="kbd">/</span></label>
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center" role="group" aria-label="Show"><span class="mute" style="margin-right:4px">Show</span>${chips.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="${esc(FDESC[k])}">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}</div>
   ${gchips.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center" role="group" aria-label="Your groups"><span class="mute" style="margin-right:4px">Groups</span>${gShown.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="People in your ${esc(l)} group">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}${gchips.length > gShown.length ? `<a class="chip" href="#groups" style="text-decoration:none">All groups</a>` : ''}</div>` : ''}
   <p class="mute sm row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${esc(FDESC[S.pf.f] || (S.pf.f.startsWith('g:') ? 'Everyone in this group.' : FDESC.all))}${S.pf.f.startsWith('g:') && !S.viewOnly ? `<button class="btn sm" data-act="grename">Rename group</button><button class="btn sm" data-act="gdelete">Delete group</button>` : ''}</p>
@@ -682,13 +708,13 @@ function vGroups() {
   const c = C(), gs = c.groups.map(g => ({ g, ...groupStats(g) })).sort((a, b) => (b.alert - a.alert) || (b.ppl.length - a.ppl.length));
   const has = n => c.groups.some(g => g.name.toLowerCase() === n.toLowerCase());
   const ideas = Object.entries(GIDEAS).map(([k, [name, test, say]]) => { const n = S.all.filter(test).length; return [k, name, n, say(n)]; }).filter(([k, name, n]) => n >= 2 && !has(name)).slice(0, 3);
-  return `<main>${peopleTabs('groups')}
-  <div class="hero" style="margin-top:28px"><div><h1 class="h1">Your people,<br><span class="soft">sorted your way.</span></h1><p class="lede">Label people any way you like. Groups with someone waiting on you come first.</p></div>
-  <button class="btn ink" data-act="newgroup">${ic('plus')}New group</button></div>
-  <div class="ggrid" style="margin-top:36px">
+  return `<main>
+  <div class="hero"><div class="ht"><h1 class="h1">Groups</h1><p class="sub">Label people any way you like. Groups with someone waiting on you come first.</p></div>
+  ${S.viewOnly ? '' : `<div class="row ha"><button class="btn pri" data-act="newgroup">${ic('plus')}New group</button></div>`}</div>
+  <div class="ggrid">
   ${gs.map(({ g, ppl, warm, pulse, alert }, i) => `<div class="gwrap rv" style="animation-delay:${(.1 + i * .07).toFixed(2)}s"><span class="e2"></span><span class="e1"></span>
     <a class="gcard" href="#people" data-gopen="${esc(g.id)}">
-      <span class="row" style="gap:10px"><span style="width:10px;height:10px;border-radius:${SHAPES[g.shape] || '50%'};background:${i === 0 ? 'var(--ink)' : i % 2 ? 'var(--mute)' : 'var(--faint)'}"></span><span class="grow ellip" style="font-size:18px;font-weight:500;letter-spacing:-.01em">${esc(g.name)}</span><span class="faint">${ppl.length}</span></span>
+      <span class="row" style="gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:${gcol(g.id)}"></span><span class="grow ellip" style="font-size:18px;font-weight:500;letter-spacing:-.01em">${esc(g.name)}</span><span class="faint">${ppl.length}</span></span>
       <span class="faces" aria-hidden="true">${ppl.slice(0, 4).map(x => `<span class="av" style="background:var(${TINTS[hash(x.id) % 5]})">${esc(ini(x))}</span>`).join('')}${ppl.length > 4 ? `<span class="av" style="background:var(--track);color:var(--mute)">+${ppl.length - 4}</span>` : ''}${!ppl.length ? '<span class="mute sm" style="align-self:center">No one yet</span>' : ''}</span>
       <span class="row" style="gap:3px;height:4px;margin-top:18px" role="img" aria-label="${warm} of ${ppl.length} are warm"><span style="flex:${warm || .01};height:4px;border-radius:2px;background:${alert && i === 0 ? 'var(--acc)' : alert ? 'var(--ink)' : 'var(--rule)'}"></span><span style="flex:${Math.max(ppl.length - warm, .01)};height:4px;border-radius:2px;background:var(--track)"></span></span>
       <span class="row" style="justify-content:space-between;gap:10px;margin-top:14px"><span style="color:${alert && i === 0 ? 'var(--acc)' : alert ? 'var(--ink)' : 'var(--mute)'};font-weight:${alert ? 500 : 400}">${esc(pulse)}</span></span>
@@ -714,10 +740,11 @@ function vPipeline() {
   const dream = list(c.dream).length ? list(c.dream) : list(c.companies).slice(0, 5);
   const coCards = dream.slice(0, 5).map(name => { const ppl = inP.filter(x => (x.company || '').toLowerCase().includes(name.toLowerCase())); const best = Math.max(-1, ...ppl.map(x => st.indexOf(x.stage))); return { name, n: S.all.filter(x => (x.company || '').toLowerCase().includes(name.toLowerCase())).length, best }; });
   return `<main>
-  <div class="hero"><div><p class="eyebrow">${c.goal ? `Going after ${esc(c.goal)} roles` : "Your pipeline"}</p><h1 class="h1">${refs ? (refs === 1 ? 'One referral in.' : refs + ' referrals in.') : 'No referrals yet.'}<br><span class="soft">${near ? (near === 1 ? 'One more in reach.' : near + ' more in reach.') : 'Start with your shortlist.'}</span></h1></div>
-  <p class="mute" style="max-width:300px;margin-bottom:6px"><b style="color:var(--ink);font-weight:500">${plural(inP.length, 'person', 'people')}</b> moving toward a referral.${stuck ? ` <b style="color:var(--ink);font-weight:600">${stuck} ${stuck === 1 ? 'is' : 'are'} stuck</b> and need a nudge.` : ''}</p></div>
-  ${coCards.length ? `<div style="margin-top:44px"><div class="row" style="justify-content:space-between"><h2 class="h3">Your target companies</h2><span class="mute">Furthest stage you have reached at each</span></div>
-  <div class="ggrid cogrid" style="grid-template-columns:repeat(${Math.min(5, coCards.length)},minmax(0,1fr));margin-top:14px">${coCards.map(k => `<button class="card" style="padding:16px 16px 14px;text-align:left" data-co="${esc(k.name)}"><span class="row" style="justify-content:space-between"><span style="font-weight:500">${esc(k.name)}</span><span class="small mute">${plural(k.n, 'person', 'people')}</span></span><span class="segs" role="img" aria-label="${k.best >= 0 ? esc(st[k.best]) : 'Not started'}">${st.map((_, j) => `<i style="background:${j <= k.best ? (k.best === st.length - 1 ? 'var(--acc)' : 'var(--ink)') : 'var(--track)'}"></i>`).join('')}</span><span class="small" style="color:${k.best === st.length - 1 ? 'var(--acc)' : 'var(--mute)'}">${k.best >= 0 ? esc(st[k.best]) : 'Not started'}</span></button>`).join('')}</div></div>` : ''}
+  <div class="hero"><div class="ht"><h1 class="h1">${refs ? (refs === 1 ? 'One referral in.' : refs + ' referrals in.') : 'No referrals yet.'} <span class="soft">${near ? (near === 1 ? 'One more in reach.' : near + ' more in reach.') : 'Start with your shortlist.'}</span></h1>
+  <p class="sub">${c.goal ? `Going after ${esc(c.goal)} roles · ` : ''}${plural(inP.length, 'person', 'people')} moving toward a referral${stuck ? ` · <b style="color:var(--ink);font-weight:600">${stuck} ${stuck === 1 ? 'is' : 'are'} stuck</b> and need a nudge` : ''}</p></div>
+  ${S.viewOnly ? '' : `<div class="row ha"><button class="btn pri" data-act="pick">${ic('plus')}Add to shortlist</button></div>`}</div>
+  ${coCards.length ? `<div><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px 12px"><h2 class="h3">Your target companies</h2><span class="mute">Furthest stage you have reached at each</span></div>
+  <div class="ggrid cogrid" style="grid-template-columns:repeat(${Math.min(5, coCards.length)},minmax(0,1fr));margin-top:14px">${coCards.map(k => `<button class="card" style="padding:16px 16px 14px;text-align:left" data-co="${esc(k.name)}"><span class="row" style="justify-content:space-between"><span style="font-weight:500">${esc(k.name)}</span><span class="small mute">${plural(k.n, 'person', 'people')}</span></span><span class="segs" role="img" aria-label="${k.best >= 0 ? esc(st[k.best]) : 'Not started'}">${st.map((_, j) => `<i style="background:${j <= k.best ? 'var(--acc)' : 'var(--track)'};opacity:${j <= k.best && k.best < st.length - 1 ? .55 : 1}"></i>`).join('')}</span><span class="small" style="color:${k.best === st.length - 1 ? 'var(--acc)' : 'var(--mute)'}">${k.best >= 0 ? esc(st[k.best]) : 'Not started'}</span></button>`).join('')}</div></div>` : ''}
   <div style="margin-top:44px;position:relative">
     <div class="track" aria-hidden="true"><i></i></div>
     <div class="pipe" style="--n:${st.length}">
@@ -736,7 +763,7 @@ function vPipeline() {
 
   </main>${dock()}`;
 }
-/* LINKUP: person, goal, settings, setup, coffee chat */
+/* LinkUp: person, goal, settings, setup, coffee chat */
 function vPerson(id) {
   const x = S.byId.get(id), c = C(), t = today();
   if (!x) return `<main><p class="mute">That person isn't in your network anymore.</p><a class="btn" href="#people" style="margin-top:16px">Back to people</a></main>`;
@@ -759,7 +786,7 @@ function vPerson(id) {
     <div class="colMain stack" style="gap:24px">
       <section class="card pad" aria-label="Next up"><div class="row" style="justify-content:space-between"><h2 class="h3">Next up</h2>
         <label class="row sm mute" style="gap:8px">Follow up <input type="date" class="fu" data-next="${esc(x.id)}" value="${esc(x.next || '')}" style="border:0;background:var(--well);border-radius:10px;padding:6px 10px;color:var(--ink)"></label></div>
-        ${x.open.length ? x.open.slice(0, 5).map((a, i) => `<div class="row" style="padding:12px 0;border-top:${i ? '1px solid var(--line)' : 'none'};margin-top:${i ? 0 : 10}px"><button class="check" data-adone="${esc(x.id)}:${a.li}:${a.ai}" aria-label="Mark done: ${esc(a.text)}">${ic('check')}</button><span class="grow">${esc(a.text)}</span><span class="sm" style="color:${a.due && a.due < t ? 'var(--ink)' : 'var(--mute)'};font-weight:${a.due && a.due < t ? 500 : 400}">${esc(when(a.due))}</span></div>`).join('') : `<p class="mute" style="margin-top:10px">Nothing open. Log a chat and LINKUP will pull out the next steps.</p>`}
+        ${x.open.length ? x.open.slice(0, 5).map((a, i) => `<div class="row" style="padding:12px 0;border-top:${i ? '1px solid var(--line)' : 'none'};margin-top:${i ? 0 : 10}px"><button class="check" data-adone="${esc(x.id)}:${a.li}:${a.ai}" aria-label="Mark done: ${esc(a.text)}">${ic('check')}</button><span class="grow">${esc(a.text)}</span><span class="sm" style="color:${a.due && a.due < t ? 'var(--ink)' : 'var(--mute)'};font-weight:${a.due && a.due < t ? 500 : 400}">${esc(when(a.due))}</span></div>`).join('') : `<p class="mute" style="margin-top:10px">Nothing open. Log a chat and LinkUp will pull out the next steps.</p>`}
       </section>
       ${x.advice.length ? `<section class="card pad" aria-label="Advice to act on"><div class="row" style="justify-content:space-between"><h2 class="h3">Advice to act on</h2><span class="mute sm">From your chats</span></div>
         ${x.advice.map((a, i) => `<div class="row" style="padding:12px 0;border-top:${i ? '1px solid var(--line)' : 'none'};margin-top:${i ? 0 : 10}px"><button class="check ${a.done ? 'on' : ''}" data-advice="${esc(x.id)}:${i}" aria-label="${a.done ? 'Mark not done' : 'Mark done'}: ${esc(a.text)}">${ic('check')}</button><span class="grow" style="${a.done ? 'text-decoration:line-through;color:var(--faint)' : ''}">${esc(a.text)}</span></div>`).join('')}</section>` : ''}
@@ -777,7 +804,7 @@ function vPerson(id) {
     </div>
     <aside class="colSide">
       <div class="card pad"><h2 class="h3">Stage</h2><div class="stack" style="gap:6px;margin-top:12px">${['', ...c.stages].map(s => `<button class="row" style="gap:10px;padding:8px 10px;border-radius:10px;background:${(x.stage || '') === s ? 'var(--track)' : 'transparent'};text-align:left" data-stage="${esc(s)}" data-id="${esc(x.id)}" aria-pressed="${(x.stage || '') === s}"><span style="width:8px;height:8px;border-radius:50%;background:${(x.stage || '') === s ? 'var(--ink)' : 'var(--rule)'}"></span>${esc(s || 'Not in pipeline')}</button>`).join('')}</div></div>
-      <div class="card pad"><h2 class="h3">Why ${esc(x.first || 'they')} matter${x.first ? 's' : ''}</h2><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:12px">${x.why.length ? x.why.map(w => `<span class="pill">${esc(w)}</span>`).join('') : (x.company ? '<span class="mute sm">Not a goal match yet. <a href="#goal">Edit your goal</a> to change this.</span>' : '<span class="mute sm">Add where they work and LINKUP can match them to your goal.</span>')}</div>
+      <div class="card pad"><h2 class="h3">Why ${esc(x.first || 'they')} matter${x.first ? 's' : ''}</h2><div class="row" style="flex-wrap:wrap;gap:6px;margin-top:12px">${x.why.length ? x.why.map(w => `<span class="pill">${esc(w)}</span>`).join('') : (x.company ? '<span class="mute sm">Not a goal match yet. <a href="#goal">Edit your goal</a> to change this.</span>' : '<span class="mute sm">Add where they work and LinkUp can match them to your goal.</span>')}</div>
         <h2 class="h3" style="margin-top:20px">Groups</h2><div style="margin-top:10px">${groupPicker(x.groups, g => `data-tog="${esc(x.id)}:${esc(g.id)}"`, 'p', `<button class="pill" data-act="newgroup">${ic('plus')}New</button>`)}</div></div>
     </aside>
   </div></main>`;
@@ -789,12 +816,12 @@ function vGoal() {
   const cnt = n => S.all.filter(x => (x.company || '').toLowerCase().includes(n.toLowerCase())).length;
   const fit = S.all.filter(x => x.fit), atCo = fit.filter(x => x.why.some(w => /company/.test(w))).length;
   const ways = S.all.filter(x => x.warm >= 3 && x.logs.length).sort((a, b) => b.warm - a.warm).slice(0, 3);
-  const coRow = (n, isDream) => `<div class="row" style="padding:12px 0;border-top:1px solid var(--line)"><span class="av s" style="border-radius:10px;background:var(${TINTS[hash(n) % 5]});font-weight:600">${esc(n[0])}</span><span class="grow" style="font-size:16px;font-weight:500">${esc(n)}</span><span class="mute">You know <b style="color:var(--ink);font-weight:500">${cnt(n)}</b></span>
+  const coRow = (n, isDream) => `<div class="row" style="padding:12px 0;border-top:1px solid var(--line)"><span class="av s" style="border-radius:10px;background:var(${TINTS[hash(n) % 5]});font-weight:600">${esc(n[0])}</span><span class="grow" style="font-size:16px;font-weight:500">${esc(n)}</span><span class="mute nowrap"><span class="hide-s">You know </span><b style="color:var(--ink);font-weight:500">${cnt(n)}</b></span>
     <button class="pill" data-dream="${esc(n)}" aria-pressed="${isDream}">${isDream ? 'Dream' : 'Make dream'}</button><button class="ib round" data-rmco="${esc(n)}" aria-label="Remove ${esc(n)}">${ic('x')}</button></div>`;
   return `<main>
   <p class="eyebrow">Your goal</p>
   <h1 class="goalsent" style="margin-top:14px;max-width:1000px">I'm going after <input id="gGoal" value="${esc(c.goal)}" placeholder="product management" size="${Math.max(12, c.goal.length)}" aria-label="Role you want"> roles${all.length ? ` at <span style="text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:10px;text-decoration-thickness:1.5px">${plural(all.length, 'company', 'companies')}</span>` : ''}${c.where ? `, open to ${esc(c.where)}` : ''}.</h1>
-  <p class="mute" style="margin-top:18px">Everything in LINKUP follows this sentence. Changes save on their own.</p>
+  <p class="mute" style="margin-top:18px">Everything in LinkUp follows this sentence. Changes save on their own.</p>
   <div class="cols" style="margin-top:44px">
     <div class="colMain stack" style="gap:24px">
       <section class="card" style="padding:10px 28px 18px" aria-label="Target companies"><div class="cardh"><h2>Target companies</h2><span class="mute">Dream companies are shown first everywhere</span></div>
@@ -803,7 +830,7 @@ function vGoal() {
         <form class="row" id="addCo" style="margin-top:14px;gap:8px"><input id="coIn" placeholder="Add a company" style="flex:1;min-width:0;border:0;outline:0;border-radius:12px;background:var(--well);padding:11px 13px"><button class="btn">${ic('plus')}Add</button></form>
       </section>
       ${S.sharp || list(c.roles).length || c.school || c.about ? '' : `<button class="card pad row" data-act="sharp" style="text-align:left;gap:14px;width:100%"><span class="ib" aria-hidden="true">${ic('plus')}</span><span class="grow stack"><span style="font-weight:500">Make it sharper</span><span class="mute sm">Extra job titles, your school for alumni, and a line about you for drafts</span></span></button>`}
-      ${S.sharp || list(c.roles).length || c.school || c.about ? `<section class="card pad" aria-label="Make it sharper"><h2 class="h3">Job titles that count</h2><p class="mute" style="margin-top:2px">${list(c.roles).length ? 'People with these words in their title fit your goal, even outside your target companies.' : 'Right now LINKUP matches titles to your goal sentence. Add titles to widen it.'}</p>
+      ${S.sharp || list(c.roles).length || c.school || c.about ? `<section class="card pad" aria-label="Make it sharper"><h2 class="h3">Job titles that count</h2><p class="mute" style="margin-top:2px">${list(c.roles).length ? 'People with these words in their title fit your goal, even outside your target companies.' : 'Right now LinkUp matches titles to your goal sentence. Add titles to widen it.'}</p>
         <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px">${list(c.roles).map(r => `<span class="chip">${esc(r)}<button aria-label="Remove ${esc(r)}" data-rmrole="${esc(r)}" class="mute">${ic('x')}</button></span>`).join('')}
         <form id="addRole" class="row" style="gap:6px"> <input id="roleIn" placeholder="Add a title" style="border:0;outline:0;border-radius:999px;background:var(--well);padding:9px 14px;width:150px"></form></div>
         <label class="field" style="margin-top:18px">Your school, for alumni<input id="gSchool" value="${esc(c.school || '')}" placeholder="Your university"></label>
@@ -827,30 +854,30 @@ function vGoal() {
 
 /* ---------- Settings ---------- */
 function vSettings() {
-  const c = C(), light = D.documentElement.dataset.theme === 'light';
+  const c = C(), light = D.documentElement.dataset.theme !== 'dark';
   const row = (icon, t, s, right, top = true) => `<div class="row srow" style="gap:16px;padding:18px 0;border-top:${top ? '1px solid var(--line)' : 'none'}"><span class="ib" aria-hidden="true">${ic(icon)}</span><span class="grow"><span style="display:block;font-weight:500">${t}</span><span class="mute">${s}</span></span><span class="row act" style="gap:8px">${right}</span></div>`;
   return `<main style="max-width:900px">
-  <h1 class="h2">Settings</h1><p class="mute" style="margin-top:10px;font-size:17px">Your setup and your data, in one place.</p>
-  <h2 class="cap" style="margin:40px 0 12px">Your setup</h2>
+  <div class="hero"><div class="ht"><h1 class="h1">Settings</h1><p class="sub">Your setup and your data, in one place.</p></div></div>
+  <h2 class="cap" style="margin:8px 0 12px">Your setup</h2>
   <section class="card" style="padding:8px 24px">
     ${row('target', 'Your goal', esc(goalText(c) || 'Not set yet'), '<a class="btn sm" href="#goal">Edit</a>', false)}
     ${row('groups', 'Groups', plural(c.groups.length, 'group'), '<a class="btn sm" href="#groups">Manage</a>')}
     ${row('down', 'Import a LinkedIn file', c.imported ? 'Last import: ' + esc(fmtD(c.imported)) + ', ' + num(c.count || 0) + ' people. New people are added, nobody is duplicated.' : c.sample ? "You're using sample people. Import your own to replace them." : 'The zip from LinkedIn works. No need to unzip.', '<button class="btn sm" data-act="import">Import</button>')}
     ${noCo().length > 20 ? row('edit', 'Fill in who matters', plural(noCo().length, 'person has', 'people have') + ' no company yet. LinkedIn\'s file left jobs out.', '<a class="btn sm" href="#fill">Fill in</a>') : ''}
-    ${row(light ? 'sun' : 'moon', 'Appearance', light ? 'Light' : 'Dark', `<div class="seg"><button class="${!light ? 'on' : ''}" data-settheme="dark">Dark</button><button class="${light ? 'on' : ''}" data-settheme="light">Light</button></div>`)}
-    ${!c.sample ? row('groups', 'Sample people', 'Try LINKUP with made-up people. Replaces your network.', '<button class="btn sm" data-act="sample">Use sample</button>') : ''}
+    ${row(light ? 'sun' : 'moon', 'Appearance', light ? 'Light' : 'Dark', `<div class="seg"><button class="${light ? 'on' : ''}" data-settheme="light" aria-pressed="${light}">Light</button><button class="${!light ? 'on' : ''}" data-settheme="dark" aria-pressed="${!light}">Dark</button></div>`)}
+    ${!c.sample ? row('groups', 'Sample people', 'Try LinkUp with made-up people. Replaces your network.', '<button class="btn sm" data-act="sample">Use sample</button>') : ''}
   </section>
   <h2 class="cap" style="margin:36px 0 12px">Your data</h2>
   <section class="card" style="padding:8px 24px">
-    ${row('down', 'Back up your network', 'One file with everyone, plus notes, chats, groups and bios. Use it to restore or move to a newer LINKUP.', '<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="backupcsv">Spreadsheet</button><button class="btn sm" data-act="backup">Download</button></span>', false)}
+    ${row('down', 'Back up your network', 'One file with everyone, plus notes, chats, groups and bios. Use it to restore or move to a newer LinkUp.', '<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="backupcsv">Spreadsheet</button><button class="btn sm" data-act="backup">Download</button></span>', false)}
     ${(() => { const u = updRow(); return row('replay', 'Updates', u.txt, u.btns); })()}
-    ${row('upload', 'Restore from a backup', 'Bring back everything from a LINKUP backup file. Replaces what\'s here now.', '<button class="btn sm" data-act="restore">Restore</button>')}
+    ${row('upload', 'Restore from a backup', 'Bring back everything from a LinkUp backup file. Replaces what\'s here now.', '<button class="btn sm" data-act="restore">Restore</button>')}
     ${row('replay', 'Replay the welcome', 'See the first-time setup again. Nothing is changed or deleted.', '<a class="btn sm" href="#setup/1">Replay</a>')}
-    ${row('desk', 'Get the LINKUP app', S.inApp ? 'You\'re in the LINKUP app.' : S.deskState === 'installed' ? 'Installed on this computer. Open it from here, or ' + (MAC ? 'search LINKUP with Cmd + Space.' : 'search LINKUP in the Start menu.') : 'Install it as a desktop app, bookmark it, or add it to your phone.' + (PHONE ? '' : ' Already installed? ' + (MAC ? 'Search LINKUP with Cmd + Space.' : 'Search LINKUP in the Start menu.')), S.inApp ? '' : S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn sm" data-act="install">${S.deskState === 'installed' ? 'Open the app' : 'Install'}</button>` : '<a class="btn sm" href="#keep">Show me how</a>')}
+    ${row('desk', 'Get the LinkUp app', S.inApp ? 'You\'re in the LinkUp app.' : S.deskState === 'installed' ? 'Installed on this computer. Open it from here, or ' + (MAC ? 'search LinkUp with Cmd + Space.' : 'search LinkUp in the Start menu.') : 'Install it as a desktop app, bookmark it, or add it to your phone.' + (PHONE ? '' : ' Already installed? ' + (MAC ? 'Search LinkUp with Cmd + Space.' : 'Search LinkUp in the Start menu.')), S.inApp ? '' : S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn sm" data-act="install">${S.deskState === 'installed' ? 'Open the app' : 'Install'}</button>` : '<a class="btn sm" href="#keep">Show me how</a>')}
   </section>
-  <p class="mute row" style="gap:8px;margin:14px 4px 0">${ic('lock')}${S.local ? "You're not signed in to Claude, so nothing is being saved. Sign in to keep your network." : S.viewOnly ? "This is a shared LINKUP, so nothing here is saved. Make your own copy to keep your network." : 'Your network is saved in a private space in your own Claude account. Nobody else who uses LINKUP can see it, including the person who made it.'}</p>
-  ${S.viewOnly || S.local ? '' : `<section class="row" style="margin-top:36px;padding:22px 24px;border-radius:24px;box-shadow:inset 0 0 0 1px var(--accGlow)"><span class="grow"><span style="display:block;font-weight:500">Delete everything</span><span class="mute">Erases every person, note and group. This can't be undone, so back up first.</span></span><button class="btn line" data-act="clear">Delete my data</button></section>`}
-  <div class="row" style="justify-content:space-between;margin-top:40px" ><span class="faint sm">LINKUP ${VERSION}, ${RELEASED}. ${TAGLINE} Free and open source.</span><button class="btn sm" data-act="update">Start a fresh copy</button></div>
+  <p class="mute row" style="gap:8px;margin:14px 4px 0">${ic('lock')}${S.local ? "You're not signed in to Claude, so nothing is being saved. Sign in to keep your network." : S.viewOnly ? "This is a shared LinkUp, so nothing here is saved. Make your own copy to keep your network." : 'Your network is saved in a private space in your own Claude account. Nobody else who uses LinkUp can see it, including the person who made it.'}</p>
+  ${S.viewOnly || S.local ? '' : `<section class="row srow danger" style="margin-top:36px;padding:20px 24px;border-radius:16px"><span class="grow"><span style="display:block;font-weight:500">Delete everything</span><span class="mute">Erases every person, note and group. This can't be undone, so back up first.</span></span><button class="btn danger" data-act="clear">Delete my data</button></section>`}
+  <div class="row" style="justify-content:space-between;margin-top:40px" ><span class="faint sm">LinkUp ${VERSION}, ${RELEASED}. ${TAGLINE} Free and open source.</span><button class="btn sm" data-act="update">Start a fresh copy</button></div>
   </main>`;
 }
 
@@ -859,13 +886,8 @@ const conWhen = d => { const t = new Date(d + (String(d).length <= 10 ? 'T12:00:
 function vSetup(step) {
   const c = C(); step = Math.max(1, Math.min(5, +step || 1));
   const dots = n => `<div class="dots" role="img" aria-label="Step ${n} of 4">${[1, 2, 3, 4].map(i => `<i class="${i < n ? 'done' : i === n ? 'cur' : ''}"></i>`).join('')}</div>`;
-  const bar = (n, glow) => `<div class="bar"><span class="brand">${MARK}${glow ? (S.animOK ? wordmark() : '<span data-wpend aria-label="LINKUP">LINKUP</span>') : '<span>LINKUP</span>'}</span>${n <= 4 ? dots(n) : '<span></span>'}<a class="mute" href="#today" style="min-width:60px;text-align:right">${S.all.length ? 'Close' : 'Skip'}</a></div>`;
-  if (step === 1) return `${localNote()}<div class="setup">${bar(1, true)}<div class="body"><div class="row" style="gap:40px;flex-wrap:wrap;justify-content:space-between">
-    <div style="flex:1 1 440px;max-width:580px"><p class="mute" style="font-size:17px;margin-bottom:22px">${TAGLINE}</p><h1 style="font-size:clamp(52px,7vw,84px);font-weight:300;letter-spacing:-.05em;line-height:.98">Never forget<br><span style="font-family:'Instrument Serif',serif;font-style:italic;letter-spacing:-.02em">why</span> you met.</h1>
-    <p style="margin-top:28px;font-size:20px;color:var(--mute);max-width:470px">Bring in your LinkedIn network, tell LINKUP what you're going after, and it shows you who to talk to.</p>
-    <div class="row" style="margin-top:40px;gap:12px;flex-wrap:wrap">${S.viewOnly ? `<button class="btn pri lg" data-act="howcopy">Get my own LINKUP →</button>` : `<a class="btn pri lg" href="#setup/2">Get started →</a>`}<button class="btn lg" data-act="sample">Try with sample people</button></div>
-    <p class="faint row" style="gap:8px;margin-top:22px">${ic('lock')}Takes two minutes. Your network stays in your own Claude account.</p>${S.viewOnly ? '' : `<button class="faint sm" style="margin-top:10px;text-decoration:underline;text-underline-offset:4px" data-act="restore">Moving from an older LINKUP? Restore a backup</button>`}</div>
-    <div style="flex:none">${bonsai(Math.min(520, Math.max(300, (W.innerWidth || 1200) * .38)))}</div></div></div></div>`;
+  const bar = n => `<div class="bar"><a class="brand" href="#setup/1">${MARK}<span>LinkUp</span></a>${n <= 4 ? dots(n) : '<span></span>'}<a class="mute" href="#today" style="min-width:60px;text-align:right">${S.all.length ? 'Close' : 'Skip'}</a></div>`;
+  if (step === 1) return landing();
   if (step === 2) { const st = ['Me', 'Settings & Privacy', 'Data privacy', 'Download your data', 'Download larger data archive', 'Request archive']; return `<div class="setup">${bar(2)}<div class="body" style="text-align:center;align-items:center">
     <p class="mute">First, ask LinkedIn for your connections</p><h1 class="h2" style="font-size:56px;margin-top:12px">Six clicks on LinkedIn.</h1>
     <div class="steps" style="margin-top:56px">${st.map((s, i) => `<span class="row rv" style="gap:8px;animation-delay:${(.1 + i * .08).toFixed(2)}s"><span class="stack" style="align-items:center;gap:10px"><span class="stepb" style="${i === st.length - 1 ? 'background:var(--acc);color:var(--accInk);box-shadow:none' : ''}">${s}</span><span class="small faint">${i + 1}</span></span>${i < st.length - 1 ? '<span class="faint" style="margin-bottom:24px">→</span>' : ''}</span>`).join('')}</div>
@@ -878,19 +900,57 @@ function vSetup(step) {
     return `<div class="setup">${bar(3)}<div class="body"><p class="mute">${inNet ? `Your network is in: ${plural(S.all.length, 'person', 'people')}. One last thing.` : 'While LinkedIn gets your file ready'}</p>
     <h1 class="goalsent" style="margin-top:14px">I'm going after <input id="gGoal" value="${esc(c.sample ? '' : (S.cfg && S.cfg.goal) || '')}" placeholder="product management" size="18" aria-label="Role you want"> roles at <span style="color:${have.length ? 'var(--ink)' : 'var(--faint)'};border-bottom:1.5px dashed var(--rule)">${have.length ? esc(list(c.companies).join(', ')) : 'which companies?'}</span></h1>
     <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:30px"><span class="mute" style="margin-right:6px">Popular picks</span>${picks.map(p => `<button class="chip ${have.includes(p.toLowerCase()) ? 'on' : ''}" data-pickco="${p}">${p}</button>`).join('')}<form id="addCo2" style="display:inline-flex"><input id="coIn2" placeholder="+ Add your own" style="border:0;outline:0;border-radius:999px;background:var(--track);padding:9px 16px;width:160px"></form></div>
-    <div class="card pad" style="margin-top:44px"><p class="mute" style="margin-bottom:14px">${inNet ? 'LINKUP will look for' : 'When your network arrives, LINKUP will look for'}</p><div class="row" style="gap:12px;flex-wrap:wrap">
+    <div class="card pad" style="margin-top:44px"><p class="mute" style="margin-bottom:14px">${inNet ? 'LinkUp will look for' : 'When your network arrives, LinkUp will look for'}</p><div class="row" style="gap:12px;flex-wrap:wrap">
       ${[['01', have.length ? 'Anyone at ' + list(c.companies).slice(0, 2).join(' or ') : 'Anyone at your companies', 'Dream companies shown first', true], ['02', S.cfg && S.cfg.goal ? 'People in ' + S.cfg.goal + ', anywhere' : 'People in your target role', 'The role you want, at any company'], ['03', 'Recruiters at those companies', 'Often the fastest way in']].map(([n, t, s, a]) => `<div class="row" style="flex:1 1 240px;padding:14px;border-radius:16px;background:var(--well)"><span class="av s" style="border-radius:10px;font-weight:600;background:var(--track);color:var(--ink)">${n}</span><span class="stack"><span style="font-weight:500">${esc(t)}</span><span class="mute sm">${s}</span></span></div>`).join('')}</div></div>
     <div class="row" style="justify-content:space-between;margin-top:40px;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${inNet ? ic('target') + 'You can change this any time from Your goal.' : ic('clock') + 'Use LinkedIn\'s second email. The first, quick file has no connections.'}</span><a class="btn pri" href="${inNet ? (c.kept ? esc(S.after || '#today') : '#keep') : '#setup/4'}" data-act="${inNet ? 'goalnext' : 'savegoal'}" data-need="1">${inNet ? 'Show me my people →' : 'Next →'}</a></div></div></div>`; }
-  if (step === 4) return `<div class="setup">${bar(4)}<div class="body" style="text-align:center;align-items:center"><p class="mute">No need to wait for LinkedIn</p><h1 class="h2" style="font-size:56px;margin-top:12px">Who have you met lately?</h1><p class="mute" style="font-size:18px;margin-top:14px">Add two or three people now. LINKUP is useful from today.</p>
+  if (step === 4) return `<div class="setup">${bar(4)}<div class="body" style="text-align:center;align-items:center"><p class="mute">No need to wait for LinkedIn</p><h1 class="h2" style="font-size:56px;margin-top:12px">Who have you met lately?</h1><p class="mute" style="font-size:18px;margin-top:14px">Add two or three people now. LinkUp is useful from today.</p>
     <div class="row" style="gap:16px;margin-top:48px;flex-wrap:wrap;justify-content:center">
-      <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="log"><span class="listen" style="width:64px;height:64px">${ic(S.dict ? 'mic' : 'edit')}</span><span style="font-size:18px;font-weight:500">${S.dict ? 'Say it' : 'Tell LINKUP'}</span><span class="mute">"Coffee with Marcus Bell, PM at Microsoft..."</span></button>
+      <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="log"><span class="listen" style="width:64px;height:64px">${ic(S.dict ? 'mic' : 'edit')}</span><span style="font-size:18px;font-weight:500">${S.dict ? 'Say it' : 'Tell LinkUp'}</span><span class="mute">"Coffee with Marcus Bell, PM at Microsoft..."</span></button>
       <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="add"><span class="ib round" style="width:64px;height:64px">${ic('image')}</span><span style="font-size:18px;font-weight:500">${TOUCH ? 'Add a screenshot' : 'Drop a screenshot'}</span><span class="mute">Of their LinkedIn profile</span></button></div>
     ${S.all.filter(x => x.src !== 'li').slice(0, 3).map(x => `<div class="row" style="margin-top:14px;width:680px;max-width:100%;padding:12px 16px;border-radius:16px;background:var(--well);text-align:left">${av(x, 'xs')}<span class="grow"><b style="font-weight:500">${esc(x.name)}</b> <span class="mute">${esc(roleLine(x))}</span></span>${x.fit ? '<span class="sm" style="font-weight:500">Fits your goal</span>' : ''}</div>`).join('')}
     <div class="row" style="justify-content:space-between;margin-top:48px;width:100%;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${ic('mail')}Your full network joins when LinkedIn's email arrives.</span><a class="btn ink" href="${c.kept ? '#today' : '#keep'}" data-act="finishsetup">Go to Today →</a></div></div></div>`;
-  return `<div class="setup">${bar(5, !!S.importing)}<div class="body" style="text-align:center;align-items:center">${S.importing ? `${bonsai(320)}<h1 class="h2" style="margin-top:24px">Mapping your network…</h1><p class="mute" style="margin-top:10px">${num(S.importing.total)} connections</p>` : `
+  return `<div class="setup">${bar(5)}<div class="body" style="text-align:center;align-items:center">${S.importing ? `${bonsai(200)}<h1 class="h2" style="margin-top:24px">Mapping your network…</h1><p class="mute" style="margin-top:10px">${num(S.importing.total)} connections</p>` : `
     <p class="acc">${S.all.length || c.requested ? "Welcome back. LinkedIn's email has arrived?" : "LinkedIn's email has arrived?"}</p><h1 class="h2" style="font-size:56px;margin-top:12px">Drop your file here.</h1>
     <button class="drop" data-act="import" style="width:640px;max-width:100%;margin-top:40px;min-height:290px"><span class="ib" style="width:72px;height:88px;border-radius:12px;position:relative">${ic('zip')}<span class="pill acc" style="position:absolute;bottom:10px">ZIP</span></span><span style="font-size:18px;font-weight:500;margin-top:18px">Drop it, or <span class="acc">choose a file</span></span><span class="mute">The zip from LinkedIn works. No need to unzip.</span></button>
-    <div class="row" style="margin-top:28px;max-width:640px;padding:14px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--edge);text-align:left;align-items:flex-start"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);margin-top:8px;flex:none"></span><span class="mute"><b style="color:var(--ink);font-weight:500">Missing job titles?</b> Starting December 20, 2026, LinkedIn's file leaves out company and title. LINKUP brings everyone in anyway and helps you fill in the people who matter.</span></div>`}</div></div>`;
+    <div class="row" style="margin-top:28px;max-width:640px;padding:14px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--edge);text-align:left;align-items:flex-start"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);margin-top:8px;flex:none"></span><span class="mute"><b style="color:var(--ink);font-weight:500">Missing job titles?</b> Starting December 20, 2026, LinkedIn's file leaves out company and title. LinkUp brings everyone in anyway and helps you fill in the people who matter.</span></div>`}</div></div>`;
+}
+
+/* ---------- Landing: the first thing a new visitor sees ---------- */
+const GH_URL = 'https://github.com/RoshKMohan/LinkUp';
+function landPreview() {
+  const ppl = [['DO', 'Dana Okafor', 'Nudge her about the internship note', 'late', 'Overdue', '--t1'], ['MB', 'Marcus Bell', 'Prep three questions for coffee', 'now', 'Today', '--t2'], ['PR', 'Priya Raman', 'Ask for the Marcus intro', '', 'Fri', '--t3']];
+  return `<div class="pv" aria-hidden="true">
+  <div class="pvside"><span class="brand">${MARK}<span>LinkUp</span></span><span class="pvfind">${ic('search')}Search or ask<span class="kbd">Ctrl K</span></span>
+    ${[['cal', 'Today', 1], ['pipe', 'Pipeline'], ['groups', 'People'], ['folder', 'Groups'], ['target', 'My goal']].map(([i, l, on]) => `<span class="pvnav ${on ? 'on' : ''}">${ic(i)}${l}</span>`).join('')}
+    <span class="pvgh">Groups</span>${[['Microsoft referrals', GCOL[0]], ['Founders', GCOL[1]], ['Recruiters', GCOL[2]]].map(([n, col]) => `<span class="pvg"><i style="background:${col}"></i>${n}</span>`).join('')}</div>
+  <div class="pvmain"><div class="pvtop"><span class="stack"><b>3 people need you today</b><small>${esc(longDate())}</small></span><span class="pvb">${ic('plus')}Add a person</span><span class="pvb pri">${ic('mic')}Log a chat</span></div>
+    <div class="pvstats"><span><small>${ic('target')}Fit your goal</small><b>66</b><i class="pvbar"><i style="width:38%"></i></i></span><span><small>${ic('pipe')}In pipeline</small><b>8</b><i class="pvcols">${[10, 18, 12, 22, 9].map((h, k) => `<i style="height:${h}px;opacity:${(.35 + k * .16).toFixed(2)}"></i>`).join('')}</i></span><span><small>${ic('chat')}Coffee chats</small><b>2<em> / 5</em></b><i class="pvring"></i></span></div>
+    <div class="pvcols2"><div class="pvcard"><b>Follow-ups</b>${ppl.map(([i, n, t, k, w, tint]) => `<span class="pvrow"><span class="av s" style="background:var(${tint})">${i}</span><span class="stack grow"><b>${n}</b><small>${t}</small></span><span class="fpill ${k}">${w}</span></span>`).join('')}</div>
+    <div class="stack" style="gap:12px"><span class="goalcard"><span class="gl">${ic('target')}Networking goal</span><span class="gt">AI product management</span><span class="gc">7 target companies${ic('right')}</span></span><span class="pvcard"><b>Worth reaching out to</b><span class="pvrow"><span class="av s" style="background:var(--t5)">JC</span><span class="stack grow"><b>Jamal Chen</b><small>Product Manager, Microsoft</small></span></span></span></div></div></div></div>`;
+}
+function landing() {
+  const own = S.viewOnly ? `<button class="btn pri lg" data-act="howcopy">Get my own LinkUp</button>` : `<a class="btn pri lg" href="#setup/2">Get started</a>`;
+  const right = S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn" data-act="install">${ic('down')}${S.deskState === 'installed' ? 'Open the app' : 'Install LinkUp'}</button>` : `<a class="mute" href="#today">${S.all.length ? 'Close' : 'Skip'}</a>`;
+  const steps = [['down', 'Bring in LinkedIn', 'Drop the zip LinkedIn emails you. No unzipping, no columns to match. Or start by adding the people you just met.'],
+    ['target', 'Say what you\'re going after', 'One sentence, like "product roles at Microsoft and NVIDIA". LinkUp finds who fits and tells you why.'],
+    ['mic', 'Talk, then log it', 'After a coffee chat, just say what happened. LinkUp pulls out next steps, drafts your follow-up, and preps your next chat.']];
+  return `${localNote()}<div class="land">
+  <header class="lnav"><a class="brand" href="#setup/1">${MARK}<span>LinkUp</span></a>
+    <nav class="llinks" aria-label="On this page"><button data-scrollto="how">How it works</button><button data-scrollto="privacy">Privacy</button><a href="${GH_URL}" target="_blank" rel="noopener">GitHub${ic('out')}</a></nav>
+    <span class="lright">${right}</span></header>
+  <section class="splash"><div class="intro">
+    <h1>Never forget <em>why you met.</em></h1>
+    <p>Turn your LinkedIn connections into a network you actually keep in touch with. Free, private, and powered by your own Claude.</p>
+    <div class="launch">${own}<button class="btn lg" data-act="sample">${ic('play')}Try the demo</button></div>
+    <div class="trust">${ic('lock')}<span class="nowrap">Private to your Claude account</span> · <span class="nowrap">Free, no paywall</span> · <span class="nowrap">Open source</span></div>
+    ${S.viewOnly ? '' : `<button class="restore" data-act="restore">Moving from an older LinkUp? Restore a backup</button>`}
+  </div>${landPreview()}</section>
+  <section class="how" id="how"><p class="cap">How it works</p><h2>From a list of names to the right next conversation.</h2>
+    <div class="howgrid">${steps.map(([i, t, d], k) => `<div class="howcard"><span class="howi">${ic(i)}</span><span class="cap">Step ${k + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></section>
+  <section class="lpriv" id="privacy"><span class="lpi">${ic('lock')}</span><div><h2>Your network, your Claude.</h2>
+    <p>LinkUp has no servers of its own. Your contacts and notes are saved in a private space in your own Claude account, and nobody else who uses LinkUp can see them, including the person who made it. The AI features run on your own Claude. Backups are a file you download and keep.</p></div></section>
+  <footer class="lfoot"><span class="brand">${MARK}<span>LinkUp</span></span><span class="mute sm">${TAGLINE} Free and open source.</span><a class="mute sm" href="${GH_URL}" target="_blank" rel="noopener">GitHub</a></footer>
+  </div>`;
 }
 
 /* ---------- Fill in who matters (LinkedIn files without jobs) ---------- */
@@ -903,7 +963,7 @@ function vFill() {
   <a href="#today" class="row mute" style="gap:6px;text-decoration:none">${ic('left')}Today</a>
   <p class="eyebrow" style="margin-top:26px">Fill in who matters</p>
   <h1 class="h2" style="margin-top:10px">${noCo().length > S.all.length / 2 ? "LinkedIn left out everyone's job." : (noCo().length === 1 ? 'One person is missing a job.' : num(noCo().length) + ' people are missing a job.')}<br><span class="soft">Add it for the people who matter.</span></h1>
-  <p class="lede" style="margin-top:16px;max-width:640px">Your newest connections are first. Type where they work, press Enter, and LINKUP moves to the next person. Skip anyone who doesn't matter for your goal.</p>
+  <p class="lede" style="margin-top:16px;max-width:640px">Your newest connections are first. Type where they work, press Enter, and LinkUp moves to the next person. Skip anyone who doesn't matter for your goal.</p>
   <div class="row" style="gap:14px;margin-top:28px;flex-wrap:wrap"><div class="grow" style="min-width:200px"><div style="height:6px;border-radius:3px;background:var(--track);overflow:hidden"><div style="height:6px;width:${pct}%;background:var(--ink);border-radius:3px"></div></div></div><span class="mute">${S.filled ? `${plural(S.filled, 'person', 'people')} filled in. ` : ''}${plural(noCo().length, 'person', 'people')} to go</span></div>
   <label class="search" style="margin-top:22px">${ic('search', 'faint')}<span class="sr">Find someone</span><input id="fq" value="${esc(S.fq)}" placeholder="Or find someone by name" autocomplete="off"></label>
   <section class="card" style="margin-top:18px;padding:6px 24px" aria-label="People missing a company">
@@ -925,7 +985,7 @@ function saveFill(id, f) {
   const nx = $('.fillrow input'); if (nx) nx.focus();
 }
 
-/* ---------- Keep LINKUP: install, bookmark, phone, privacy ---------- */
+/* ---------- Keep LinkUp: install, bookmark, phone, privacy ---------- */
 const APP_URL = 'https://claude.ai/artifact/5kWmMTtgJepu97o4R1vuxF';
 const UA = navigator.userAgent || '', IOS = /iPhone|iPad|iPod/.test(UA) || (/Macintosh/.test(UA) && 'ontouchend' in D), ANDROID = /Android/.test(UA), MAC = /Mac/.test(UA) && !IOS;
 const PHONE = IOS || ANDROID;
@@ -933,27 +993,27 @@ function keepBody(compact) {
   const st = S.deskState, canInstall = st === 'available', installed = st === 'installed';
   const num_ = n => `<span style="width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:600;background:var(--track)">${n}</span>`;
   const step = (n, t) => `<p class="row" style="gap:12px;margin-top:10px;align-items:flex-start">${num_(n)}<span style="padding-top:2px">${t}</span></p>`;
-  const find = `<p class="mute sm" style="margin-top:14px">${installed ? 'Installed.' : 'Already installed?'} ${MAC ? 'Press <b style="font-weight:500">Cmd + Space</b> and type LINKUP to open it. To keep it handy, right-click its icon in the Dock, then Options, then <b style="font-weight:500">Keep in Dock</b>.' : 'Click <b style="font-weight:500">Start</b> and type LINKUP to open it. To keep it handy, right-click its icon on the taskbar and choose <b style="font-weight:500">Pin to taskbar</b>.'}</p>`;
+  const find = `<p class="mute sm" style="margin-top:14px">${installed ? 'Installed.' : 'Already installed?'} ${MAC ? 'Press <b style="font-weight:500">Cmd + Space</b> and type LinkUp to open it. To keep it handy, right-click its icon in the Dock, then Options, then <b style="font-weight:500">Keep in Dock</b>.' : 'Click <b style="font-weight:500">Start</b> and type LinkUp to open it. To keep it handy, right-click its icon on the taskbar and choose <b style="font-weight:500">Pin to taskbar</b>.'}</p>`;
   const desk = `<section class="card pad keepcard" aria-label="Desktop app"><div class="row" style="gap:10px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('desk')}</span><h2 class="h3 grow">Install it as a desktop app</h2>${PHONE ? '' : '<span class="pill">Recommended</span>'}</div>
-    <p class="mute" style="margin-top:8px">LINKUP opens in its own window with its own icon, like any other app. Needs the Claude desktop app for Mac or Windows.</p>
-    ${installed ? `<button class="btn ink" style="margin-top:16px" data-act="install">Open the LINKUP app</button>`
-      : canInstall ? `<button class="btn pri lg" style="margin-top:16px" data-act="install">${ic('down')}Install LINKUP</button>`
-      : `${step(1, 'Open the <b style="font-weight:500">Claude desktop app</b> for Mac or Windows.')}${step(2, 'Open LINKUP from <b style="font-weight:500">Artifacts</b> in the sidebar.')}${step(3, 'Come back to this screen there and click <b style="font-weight:500">Install LINKUP</b>.')}`}${PHONE ? '' : find}</section>`;
+    <p class="mute" style="margin-top:8px">LinkUp opens in its own window with its own icon, like any other app. Needs the Claude desktop app for Mac or Windows.</p>
+    ${installed ? `<button class="btn ink" style="margin-top:16px" data-act="install">Open the LinkUp app</button>`
+      : canInstall ? `<button class="btn pri lg" style="margin-top:16px" data-act="install">${ic('down')}Install LinkUp</button>`
+      : `${step(1, 'Open the <b style="font-weight:500">Claude desktop app</b> for Mac or Windows.')}${step(2, 'Open LinkUp from <b style="font-weight:500">Artifacts</b> in the sidebar.')}${step(3, 'Come back to this screen there and click <b style="font-weight:500">Install LinkUp</b>.')}`}${PHONE ? '' : find}</section>`;
   const mark = `<section class="card pad keepcard" aria-label="Bookmark"><div class="row" style="gap:10px"><span class="ib" aria-hidden="true">${ic('bookmark')}</span><h2 class="h3">Or bookmark it</h2></div>
-    <p class="mute" style="margin-top:8px">Press <span class="kbd2">${MAC ? 'Cmd' : 'Ctrl'}</span> + <span class="kbd2">D</span> in your browser. LINKUP is one click away every day, with your network right where you left it.</p></section>`;
+    <p class="mute" style="margin-top:8px">Press <span class="kbd2">${MAC ? 'Cmd' : 'Ctrl'}</span> + <span class="kbd2">D</span> in your browser. LinkUp is one click away every day, with your network right where you left it.</p></section>`;
   const phone = `<section class="card pad keepcard" aria-label="Phone"><div class="row" style="gap:10px"><span class="ib" aria-hidden="true">${ic('phone')}</span><h2 class="h3">On your phone</h2></div>
     ${IOS ? step(1, 'In Safari, tap the <b style="font-weight:500">Share</b> button.') + step(2, 'Tap <b style="font-weight:500">Add to Home Screen</b>.') : ANDROID ? step(1, 'In Chrome, tap the <b style="font-weight:500">⋮</b> menu.') + step(2, 'Tap <b style="font-weight:500">Add to Home screen</b>.') : `<p class="mute" style="margin-top:8px">iPhone: open this page in Safari, tap Share, then Add to Home Screen.<br>Android: open it in Chrome, tap ⋮, then Add to Home screen.</p>`}</section>`;
-  const privacy = `<section class="keepprivacy row" aria-label="Your data"><span class="ib" aria-hidden="true">${ic('lock')}</span><span class="stack"><span style="font-weight:500">Your network, your Claude.</span><span class="mute">LINKUP has no servers of its own. Your contacts and notes are saved in a private space in your own Claude account. Nobody else who uses LINKUP can see them, including the person who made it.</span></span></section>`;
+  const privacy = `<section class="keepprivacy row" aria-label="Your data"><span class="ib" aria-hidden="true">${ic('lock')}</span><span class="stack"><span style="font-weight:500">Your network, your Claude.</span><span class="mute">LinkUp has no servers of its own. Your contacts and notes are saved in a private space in your own Claude account. Nobody else who uses LinkUp can see them, including the person who made it.</span></span></section>`;
   const order = PHONE ? [phone, desk] : [desk, mark, phone];
   return `<div class="keepgrid">${order.join('')}</div>${compact ? '' : privacy}`;
 }
 function vKeep() {
   const next = S.after && S.after !== '#keep' ? S.after : '#today';
-  return `<div class="setup"><div class="bar"><span class="brand">${MARK}<span>LINKUP</span></span><span></span><a class="mute" href="${esc(next)}" data-act="kept" style="min-width:60px;text-align:right">Skip</a></div>
-  <div class="body" style="max-width:1040px"><p class="mute">Last step</p><h1 class="h2" style="font-size:clamp(36px,5vw,56px);margin-top:12px">Keep LINKUP one click away.</h1>
-  <p class="lede" style="margin-top:14px;max-width:620px">LINKUP lives at one link. Install it or save it now, so tomorrow you're not hunting for it.</p>
+  return `<div class="setup"><div class="bar"><span class="brand">${MARK}<span>LinkUp</span></span><span></span><a class="mute" href="${esc(next)}" data-act="kept" style="min-width:60px;text-align:right">Skip</a></div>
+  <div class="body" style="max-width:1040px"><p class="mute">Last step</p><h1 class="h2" style="font-size:clamp(36px,5vw,56px);margin-top:12px">Keep LinkUp one click away.</h1>
+  <p class="lede" style="margin-top:14px;max-width:620px">LinkUp lives at one link. Install it or save it now, so tomorrow you're not hunting for it.</p>
   <div style="margin-top:34px">${keepBody(false)}</div>
-  <div class="row" style="justify-content:flex-end;margin-top:30px"><a class="btn ${S.deskState === 'available' ? 'ink' : 'pri'}" href="${esc(next)}" data-act="kept">Continue to LINKUP →</a></div></div></div>`;
+  <div class="row" style="justify-content:flex-end;margin-top:30px"><a class="btn ${S.deskState === 'available' ? 'ink' : 'pri'}" href="${esc(next)}" data-act="kept">Continue to LinkUp →</a></div></div></div>`;
 }
 
 /* ---------- About: a short bio built from your chats ---------- */
@@ -970,7 +1030,7 @@ function aboutCard(x) {
     <span class="row" style="gap:6px">${raw && S.sample ? `<button class="btn sm" data-act="aboutai" data-id="${esc(x.id)}" ${S.aboutBusy ? 'disabled' : ''}>${S.aboutBusy === x.id ? 'Reading your chats…' : has ? 'Update from chats' : 'Fill in from chats'}</button>` : ''}<button class="btn sm" data-act="editabout" data-id="${esc(x.id)}">${ic('edit')}Edit</button></span></div>
     ${has ? `<div style="margin-top:10px">${ABOUT_KEYS.filter(k => a[k]).map((k, i) => `<div class="row abrow" style="border-top:${i ? '1px solid var(--line)' : 'none'}"><span class="mute sm" style="width:96px;flex:none;padding-top:2px">${ABOUT_LABELS[k]}</span><span class="grow" style="text-wrap:pretty">${esc(a[k])}</span></div>`).join('')}
       ${(a.notes || notes) ? `<div class="row abrow" style="border-top:${ABOUT_KEYS.some(k => a[k]) ? '1px solid var(--line)' : 'none'}"><span class="mute sm" style="width:96px;flex:none;padding-top:2px">Notes</span><span class="grow" style="white-space:pre-wrap">${esc(a.notes || notes)}</span></div>` : ''}</div>`
-    : `<p class="mute" style="margin-top:10px">Where ${first} is from, school, career path and interests. ${raw ? 'LINKUP can fill this in from your chats, or you can add it yourself.' : 'As you log chats, LINKUP fills this in. You can also add it yourself.'}</p>`}
+    : `<p class="mute" style="margin-top:10px">Where ${first} is from, school, career path and interests. ${raw ? 'LinkUp can fill this in from your chats, or you can add it yourself.' : 'As you log chats, LinkUp fills this in. You can also add it yourself.'}</p>`}
   </section>`;
 }
 async function aboutFromChats(id) {
@@ -1023,7 +1083,7 @@ function convDelete() {
     const cur = S.people[C_.pid] || seed(C_.pid), logs = (cur.logs || []).filter(z => String(z.at) !== String(C_.at)); const open = logs.flatMap(l => (l.actions || []).filter(a => !a.done && a.due)).map(a => a.due).sort(); savePerson(C_.pid, { logs, next: open[0] || '' }); S.conv = null; toast(`Deleted. ${x ? x.first + "'s" : 'Their'} page is updated.`);
   });
 }
-/* LINKUP: coffee chat coach (reach out, prep, during, debrief) */
+/* LinkUp: coffee chat coach (reach out, prep, during, debrief) */
 const COFFEE = ['reach', 'prep', 'during', 'debrief'], CNAMES = ['Reach out', 'Prep', 'During', 'Debrief'];
 S.cc = {}; // cache of drafts and plans per person
 function ccContext(x) {
@@ -1039,10 +1099,10 @@ const recentQ = x => x.recent && x.recent.question && x.recent.question.q ? x.re
 function recentCard(x, cc) {
   const r = x.recent, edit = !r || cc.recentEdit, q = encodeURIComponent(`"${x.name}"${x.company ? ' ' + x.company : ''}`);
   const look = `<a class="btn sm" href="https://www.google.com/search?q=${q}" target="_blank" rel="noopener">${ic('search')}Look them up ${ic('out')}</a><a class="btn sm" href="https://www.google.com/search?tbm=nws&q=${q}" target="_blank" rel="noopener">News ${ic('out')}</a>`;
-  const form = `<p class="mute" style="margin-top:10px;max-width:640px">${r ? 'Found something else? Paste it and LINKUP adds it.' : `Look ${esc(x.first || x.name)} up, then paste anything recent you find: an article, a talk, a podcast, a project, a post they wrote.`}</p>
+  const form = `<p class="mute" style="margin-top:10px;max-width:640px">${r ? 'Found something else? Paste it and LinkUp adds it.' : `Look ${esc(x.first || x.name)} up, then paste anything recent you find: an article, a talk, a podcast, a project, a post they wrote.`}</p>
     <div class="row" style="gap:8px;margin-top:14px;flex-wrap:wrap">${look}</div>
     <textarea id="recentTxt" data-id="${esc(x.id)}" class="note" style="margin-top:14px;min-height:120px" placeholder="Paste text or a few lines here" aria-label="What you found about ${esc(x.name)}">${esc(cc.recentDraft || '')}</textarea>
-    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn ink" data-act="recent" data-id="${esc(x.id)}" ${S.sample && !cc.rbusy ? '' : 'disabled'}>${cc.rbusy ? 'Reading…' : r ? 'Add to my prep' : 'Add to my prep'}</button>${r ? `<button class="btn" data-act="recentcancel" data-id="${esc(x.id)}">Cancel</button>` : ''}<span class="faint sm" style="margin-left:auto">${S.sample ? 'Work topics only. Personal details are left out.' : 'Needs LINKUP open in Claude.'}</span></div>`;
+    <div class="row" style="gap:10px;margin-top:12px;flex-wrap:wrap"><button class="btn ink" data-act="recent" data-id="${esc(x.id)}" ${S.sample && !cc.rbusy ? '' : 'disabled'}>${cc.rbusy ? 'Reading…' : r ? 'Add to my prep' : 'Add to my prep'}</button>${r ? `<button class="btn" data-act="recentcancel" data-id="${esc(x.id)}">Cancel</button>` : ''}<span class="faint sm" style="margin-left:auto">${S.sample ? 'Work topics only. Personal details are left out.' : 'Needs LinkUp open in Claude.'}</span></div>`;
   const show = r ? `<div class="cols" style="margin-top:16px;gap:24px">
       <div class="colMain">${arr(r.summary).map((t, i) => `<p class="row" style="gap:12px;padding:10px 0;border-top:${i ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:7px;height:7px;border-radius:50%;margin-top:9px;flex:none;background:${i ? 'var(--faint)' : 'var(--ink)'}"></span><span>${esc(t)}</span></p>`).join('')}</div>
       <div class="colSide" style="flex-basis:380px"><div>${arr(r.points).length ? `<p class="cap">Bring it up</p>${arr(r.points).map(t => `<p style="margin-top:8px;line-height:1.5">"${esc(t)}"</p>`).join('')}` : ''}${recentQ(x) ? `<p class="cap" style="margin-top:16px">Ask about it</p><p style="margin-top:8px;font-weight:500">${esc(recentQ(x).q)}</p>` : ''}</div></div></div>
@@ -1061,11 +1121,11 @@ function vCoffee(id, stage) {
     body = `<h1 class="h2" style="margin-top:34px">Reach out to ${esc(x.first || x.name)}.<br><span class="mute">${x.from ? 'Lead with ' + esc(x.from.split(' ')[0]) + '.' : x.logs.length ? 'Pick up where you left off.' : 'Keep it short and specific.'}</span></h1>
     <div class="cols" style="margin-top:36px"><section class="card pad colMain" aria-label="Draft">
       <div class="row" style="justify-content:space-between"><div class="seg" role="group" aria-label="Channel"><button class="${ch === 'linkedin' ? 'on' : ''}" data-ch="linkedin">LinkedIn message</button><button class="${ch === 'email' ? 'on' : ''}" data-ch="email">Email</button></div><span class="faint sm">Drafted for you</span></div>
-      <div style="margin-top:18px;padding:22px 24px;border-radius:18px;background:var(--well);font-size:17px;line-height:1.6;min-height:200px">${cc.draft ? `<textarea id="draftTxt" class="note" style="background:transparent;padding:0;min-height:220px;font-size:17px">${esc(cc.draft)}</textarea>` : cc.busy ? '<p class="mute">Drafting…</p>' : S.sample ? '<p class="mute">' + TAP + ' Draft it and LINKUP writes a message using how you know them.</p>' : '<p class="mute">Drafting needs LINKUP open in Claude.</p>'}</div>
+      <div style="margin-top:18px;padding:22px 24px;border-radius:18px;background:var(--well);font-size:17px;line-height:1.6;min-height:200px">${cc.draft ? `<textarea id="draftTxt" class="note" style="background:transparent;padding:0;min-height:220px;font-size:17px">${esc(cc.draft)}</textarea>` : cc.busy ? '<p class="mute">Drafting…</p>' : S.sample ? '<p class="mute">' + TAP + ' Draft it and LinkUp writes a message using how you know them.</p>' : '<p class="mute">Drafting needs LinkUp open in Claude.</p>'}</div>
       <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px"><span class="mute" style="margin-right:4px">Adjust</span>${['Shorter', 'Warmer', 'More formal'].map(t => `<button class="chip" data-tone="${t}" ${cc.draft ? '' : 'disabled'}>${t}</button>`).join('')}</div>
-      <div class="row" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap">${cc.draft ? `<button class="btn pri" data-act="copydraft">${ic('copy')}Copy message</button><button class="btn" data-act="sent" data-id="${esc(x.id)}">I sent it</button>` : `<button class="btn pri" data-act="draft" data-id="${esc(x.id)}" ${S.sample && !cc.busy ? '' : 'disabled'}>Draft it</button>`}<span class="faint sm" style="margin-left:auto">LINKUP drafts. You send it.</span></div>
+      <div class="row" style="margin-top:22px;padding-top:20px;border-top:1px solid var(--line);flex-wrap:wrap">${cc.draft ? `<button class="btn pri" data-act="copydraft">${ic('copy')}Copy message</button><button class="btn" data-act="sent" data-id="${esc(x.id)}">I sent it</button>` : `<button class="btn pri" data-act="draft" data-id="${esc(x.id)}" ${S.sample && !cc.busy ? '' : 'disabled'}>Draft it</button>`}<span class="faint sm" style="margin-left:auto">LinkUp drafts. You send it.</span></div>
     </section>
-    <aside class="colSide" style="flex-basis:300px"><div class="card pad"><h2 class="h3">What LINKUP uses</h2>
+    <aside class="colSide" style="flex-basis:300px"><div class="card pad"><h2 class="h3">What LinkUp uses</h2>
       ${[[x.from ? 'Intro from ' + x.from : 'How you know them', x.from ? 'Leads the message' : howKnow(x)], ['Your goal', goalText() || 'Not set yet'], [x.logs.length ? 'Your last chat' : 'Their role', x.logs.length ? fmtD(x.logs[0].date) : roleLine(x) || 'Not set']].map(([t, s], i) => `<div class="row" style="gap:12px;padding:10px 0;border-top:${i ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:8px;height:8px;border-radius:50%;margin-top:8px;background:${i ? 'var(--faint)' : 'var(--ink)'}"></span><span class="stack"><span style="font-weight:500">${esc(t)}</span><span class="mute sm">${esc(s)}</span></span></div>`).join('')}</div>
       <div class="card pad"><h2 class="h3">Why this works</h2>${['Opens with a name or moment they know', 'One specific reason you picked them', 'A small ask with a time limit'].map((t, i) => `<p class="row" style="gap:10px;padding:10px 0;border-top:${i ? '1px solid var(--line)' : 'none'}">${ic('check', 'faint')}${t}</p>`).join('')}</div></aside></div>`;
   } else if (st === 'prep') {
@@ -1079,7 +1139,7 @@ function vCoffee(id, stage) {
       <div class="colSide" style="flex-basis:440px"><section class="card pad"><div class="row" style="justify-content:space-between"><h2 class="h3">Questions, best first</h2></div>${p.questions.map((q, i) => `<div class="row" style="gap:12px;padding:12px 0;border-top:${i ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:24px;height:24px;border-radius:50%;flex:none;display:grid;place-items:center;font-size:12px;font-weight:600;background:${i ? 'var(--track)' : 'var(--ink)'};color:${i ? 'var(--mute)' : 'var(--bg)'}">${i + 1}</span><span class="stack"><span style="font-weight:${i ? 400 : 500}">${esc(q.q)}</span><span class="small faint">${esc(q.why)}</span></span></div>`).join('')}</section>
       <section class="pad" style="border-radius:24px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--acc),0 18px 40px -16px var(--accGlow)"><h2 class="cap" style="color:var(--acc)">Your one ask</h2><p style="margin-top:10px;font-size:18px;line-height:1.45">"${esc(p.ask)}"</p><p class="mute sm" style="margin-top:10px">Save it for the last few minutes, and only if the chat went well.</p></section>
       <div class="row" style="gap:10px"><a class="btn pri grow" href="#coffee/${esc(x.id)}/during">Start the chat</a><button class="btn" data-act="plan" data-id="${esc(x.id)}">Redo plan</button></div></div></div>`
-    : `<div class="card pad" style="margin-top:20px;text-align:center;padding:48px"><p class="mute" style="font-size:17px">${cc.busy ? 'Building your game plan…' : 'LINKUP builds a one-page plan: who they are, your story for them, the best questions, and your one ask.'}</p>${cc.busy ? '' : `<button class="btn pri lg" style="margin-top:20px" data-act="plan" data-id="${esc(x.id)}" ${S.sample ? '' : 'disabled'}>Build my game plan</button>${S.sample ? '' : '<p class="faint sm" style="margin-top:10px">Needs LINKUP open in Claude.</p>'}`}</div>`}`;
+    : `<div class="card pad" style="margin-top:20px;text-align:center;padding:48px"><p class="mute" style="font-size:17px">${cc.busy ? 'Building your game plan…' : 'LinkUp builds a one-page plan: who they are, your story for them, the best questions, and your one ask.'}</p>${cc.busy ? '' : `<button class="btn pri lg" style="margin-top:20px" data-act="plan" data-id="${esc(x.id)}" ${S.sample ? '' : 'disabled'}>Build my game plan</button>${S.sample ? '' : '<p class="faint sm" style="margin-top:10px">Needs LinkUp open in Claude.</p>'}`}</div>`}`;
   } else if (st === 'during') {
     const p = cc.plan, qs = (p ? p.questions : [{ q: 'What does a great week look like on your team?' }, { q: 'What separates people who thrive here?' }, { q: 'Who else should I talk to?' }]).slice();
     const rq = recentQ(x); if (rq && !qs.some(q => q.q === rq.q)) qs.splice(Math.min(1, qs.length), 0, rq);
@@ -1093,13 +1153,13 @@ function vCoffee(id, stage) {
     const l = x.logs[0], fresh = l && daysBetween(l.date, today()) <= 2;
     body = `<h1 class="h2" style="margin-top:34px">${fresh ? 'Great chat with ' + esc(x.first) + '.' : 'How did it go with ' + esc(x.first) + '?'}<br><span class="mute">${fresh ? "Here's what to do with it." : 'Just say what happened.'}</span></h1>
     ${fresh ? `<div class="cols" style="margin-top:36px"><div class="colMain stack" style="gap:20px">
-      <section class="card pad"><h2 class="h3">What you told LINKUP</h2><p style="margin-top:12px;font-size:17px;line-height:1.55;text-wrap:pretty">${esc(l.summary)}</p></section>
+      <section class="card pad"><h2 class="h3">What you told LinkUp</h2><p style="margin-top:12px;font-size:17px;line-height:1.55;text-wrap:pretty">${esc(l.summary)}</p></section>
       ${x.advice.length ? `<section class="card pad"><div class="row" style="justify-content:space-between"><h2 class="h3">Advice to act on</h2><span class="mute sm">Kept on ${esc(x.first)}'s page</span></div>${x.advice.map((a, i) => `<div class="row" style="padding:12px 0;border-top:${i ? '1px solid var(--line)' : 'none'};margin-top:${i ? 0 : 10}px"><button class="check ${a.done ? 'on' : ''}" data-advice="${esc(x.id)}:${i}" aria-label="Done: ${esc(a.text)}">${ic('check')}</button><span class="grow" style="${a.done ? 'text-decoration:line-through;color:var(--faint)' : ''}">${esc(a.text)}</span></div>`).join('')}</section>` : ''}
-      ${S.all.filter(y => y.from === x.name).slice(0, 3).map(y => `<a class="card pad row" href="#p/${esc(y.id)}" style="text-decoration:none">${av(y)}<span class="grow"><b style="font-weight:500">${esc(y.name)}</b> <span class="mute">· ${esc(roleLine(y))}</span><span class="mute" style="display:block">${esc(x.first)} sent you. LINKUP remembers.</span></span></a>`).join('')}</div>
+      ${S.all.filter(y => y.from === x.name).slice(0, 3).map(y => `<a class="card pad row" href="#p/${esc(y.id)}" style="text-decoration:none">${av(y)}<span class="grow"><b style="font-weight:500">${esc(y.name)}</b> <span class="mute">· ${esc(roleLine(y))}</span><span class="mute" style="display:block">${esc(x.first)} sent you. LinkUp remembers.</span></span></a>`).join('')}</div>
       <div class="colSide" style="flex-basis:420px"><section class="pad" style="border-radius:24px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--acc),0 18px 40px -16px var(--accGlow)"><div class="row" style="justify-content:space-between"><h2 class="cap" style="color:var(--acc)">Thank-you note</h2><span class="mute small">Send today</span></div>
         ${cc.thanks ? `<textarea id="draftTxt" class="note" style="margin-top:12px;min-height:150px">${esc(cc.thanks)}</textarea><div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" data-act="copydraft">Copy note</button></div>` : `<p class="mute" style="margin-top:12px">${cc.busy ? 'Writing…' : 'A short note that mentions something specific they said.'}</p>${cc.busy ? '' : `<button class="btn pri" style="margin-top:14px" data-act="thanks" data-id="${esc(x.id)}" ${S.sample ? '' : 'disabled'}>Write it</button>`}`}</section>
       <section class="card pad"><h2 class="h3">Next steps</h2>${x.open.slice(0, 4).map((a, i) => `<div class="row" style="padding:11px 0;border-top:${i ? '1px solid var(--line)' : 'none'}"><span style="width:8px;height:8px;border-radius:50%;background:${i ? 'var(--faint)' : 'var(--ink)'}"></span><span class="grow">${esc(a.text)}</span><span class="mute sm">${esc(when(a.due))}</span></div>`).join('') || '<p class="mute" style="margin-top:8px">No open steps.</p>'}</section></div></div>`
-    : `<div class="card pad" style="margin-top:36px;text-align:center;padding:48px"><button class="listen" data-act="logp" data-id="${esc(x.id)}" aria-label="Log the chat">${ic('mic')}</button><p class="mute" style="margin-top:16px;font-size:17px">Tap and talk for 30 seconds. LINKUP turns it into a summary, advice, next steps and new people.</p></div>`}`;
+    : `<div class="card pad" style="margin-top:36px;text-align:center;padding:48px"><button class="listen" data-act="logp" data-id="${esc(x.id)}" aria-label="Log the chat">${ic('mic')}</button><p class="mute" style="margin-top:16px;font-size:17px">Tap and talk for 30 seconds. LinkUp turns it into a summary, advice, next steps and new people.</p></div>`}`;
   }
   return `<main>${top}${body}</main>`;
 }
@@ -1162,7 +1222,7 @@ ${raw}
   } catch (e) { if (e && e.code === 'not_granted') S.sample = null; toast("Couldn't read that right now."); }
   cc.rbusy = false; render();
 }
-/* LINKUP: overlays (log a chat, ask, add someone, new group) */
+/* LinkUp: overlays (log a chat, ask, add someone, new group) */
 function openOv(html, kind) { S.ov = kind; $('#overlay').innerHTML = `<div class="scrim" data-scrim>${html}</div>`; }
 function closeOv() { if (S.listening && S.dict) S.dict.stop().catch(() => {}); if (S.ov === 'confirm' && cres) { cres(false); cres = null; } S.ov = null; S.log = null; S.add = null; $('#overlay').innerHTML = ''; }
 
@@ -1170,12 +1230,12 @@ function closeOv() { if (S.listening && S.dict) S.dict.stop().catch(() => {}); i
 function openLog(id) { S.log = { id: id || null, text: '', res: null, busy: false }; rLog(); setTimeout(() => { const t = $('#lt'); if (t) t.focus(); }, 40); }
 function rLog() {
   const L = S.log; if (!L) return; const x = L.id && S.byId.get(L.id);
-  if (L.busy) { openOv(`<div class="sheet" style="text-align:center;max-width:520px" aria-live="polite"><div style="display:flex;justify-content:center">${bonsai(260)}</div><p style="margin-top:18px;font-size:20px;font-weight:300;letter-spacing:-.02em">Reading your note…</p><p class="mute" style="margin-top:6px">Pulling out next steps, advice and new people.</p></div>`, 'log'); return; }
+  if (L.busy) { openOv(`<div class="sheet" style="text-align:center;max-width:520px" aria-live="polite"><div style="display:flex;justify-content:center">${bonsai(150)}</div><p style="margin-top:18px;font-size:20px;font-weight:300;letter-spacing:-.02em">Reading your note…</p><p class="mute" style="margin-top:6px">Pulling out next steps, advice and new people.</p></div>`, 'log'); return; }
   if (L.res) return rRes();
   const v = $('#lt') ? $('#lt').value : L.text;
   openOv(`<div class="sheet" role="dialog" aria-labelledby="lh"><div class="sheeth"><h2 id="lh">${x ? 'Log a chat with ' + esc(x.first || x.name) : 'Log a chat'}</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
   ${x ? `<div class="row" style="padding:8px 10px;border-radius:14px;background:var(--well)">${av(x, 'xs')}<span class="grow"><b style="font-weight:500">${esc(x.name)}</b> <span class="mute">${esc(roleLine(x))}</span></span><button class="btn sm" data-act="rewho">Change</button></div>`
-  : `<label class="field">Who did you talk to? <span class="faint sm">Optional, LINKUP can tell from your note</span><input id="lwho" placeholder="Start typing a name" autocomplete="off"></label><div id="lsug" class="stack" style="gap:2px;margin-top:6px"></div>`}
+  : `<label class="field">Who did you talk to? <span class="faint sm">Optional, LinkUp can tell from your note</span><input id="lwho" placeholder="Start typing a name" autocomplete="off"></label><div id="lsug" class="stack" style="gap:2px;margin-top:6px"></div>`}
   <div style="text-align:center;margin:26px 0 8px">${S.dict ? `<button class="listen ${S.listening ? 'on' : ''}" id="lmic" data-act="mic" aria-label="${S.listening ? 'Stop' : 'Start'} talking">${ic('mic')}</button><p class="mute" id="lst" style="margin-top:12px">${S.listening ? 'Listening. Tap to stop.' : TAP + ' and just say what happened'}</p>${S.listening ? '<div class="wave" aria-hidden="true" style="margin-top:8px">' + Array.from({ length: 14 }, (_, i) => `<i style="animation-delay:${(i * .07).toFixed(2)}s"></i>`).join('') + '</div>' : ''}` : (TOUCH ? `<p class="mute" style="max-width:420px;margin:0 auto">Want to talk instead of type? Tap the box below, then the <span class="ib" style="display:inline-flex;width:26px;height:26px;vertical-align:middle">${ic('mic')}</span> on your keyboard. Your phone writes it out as you speak.</p>` : '<p class="mute">Type what happened. Voice works in Chrome and in the Claude desktop app.</p>')}</div>
   <p class="mute sm" id="lpart" style="min-height:20px;text-align:center"></p>
   <textarea id="lt" class="note" style="min-height:130px;font-size:16px" placeholder="${x ? 'What did you talk about? Any advice, intros or next steps?' : 'Had coffee with Priya Raman. She said... She will introduce me to... I should follow up on Friday.'}">${esc(v)}</textarea>
@@ -1252,12 +1312,12 @@ function rRes() {
   const who = x ? x.first || x.name : np ? splitName(np.name).first : 'them';
   const fu = r.followUp || r.actions.map(a => a.due).filter(Boolean).sort()[0] || '';
   openOv(`<div class="sheet wide" role="dialog" aria-labelledby="rh"><div class="sheeth"><h2 id="rh">Here's what I heard</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  ${x ? `<div class="row" style="margin-bottom:16px">${av(x, 's')}<span><b style="font-weight:500">${esc(x.name)}</b> <span class="mute">${esc(roleLine(x))}</span></span></div>` : np ? `<div class="row" style="margin-bottom:16px;padding:12px 14px;border-radius:16px;background:var(--well)"><span class="av s" style="background:var(--t2)">${esc(ini(splitName(np.name)))}</span><span class="grow"><b style="font-weight:500">${esc(np.name)}</b> <span class="mute">${esc([np.role, np.company].filter(Boolean).join(', '))}</span><span class="mute sm" style="display:block">New person. LINKUP will add them.</span></span></div>`
+  ${x ? `<div class="row" style="margin-bottom:16px">${av(x, 's')}<span><b style="font-weight:500">${esc(x.name)}</b> <span class="mute">${esc(roleLine(x))}</span></span></div>` : np ? `<div class="row" style="margin-bottom:16px;padding:12px 14px;border-radius:16px;background:var(--well)"><span class="av s" style="background:var(--t2)">${esc(ini(splitName(np.name)))}</span><span class="grow"><b style="font-weight:500">${esc(np.name)}</b> <span class="mute">${esc([np.role, np.company].filter(Boolean).join(', '))}</span><span class="mute sm" style="display:block">New person. LinkUp will add them.</span></span></div>`
   : `<label class="field" style="margin-bottom:16px">Who was this with?<input id="lwho2" placeholder="Their full name"></label>`}
   <label class="field">Summary<textarea id="rs" class="note" style="min-height:90px">${esc(r.summary || L.text)}</textarea></label>
   ${r.actions.length ? `<p class="h3" style="margin-top:20px">Next steps</p>${r.actions.map((a, i) => `<div class="row" style="padding:8px 0;gap:10px"><input type="checkbox" id="ra${i}" checked aria-label="Keep this step" style="width:18px;height:18px;accent-color:var(--acc)"><input id="rat${i}" value="${esc(a.text)}" aria-label="Step" style="flex:1;border:0;outline:0;border-radius:10px;background:var(--well);padding:9px 12px"><input type="date" id="rad${i}" value="${esc(a.due)}" aria-label="Due" style="border:0;border-radius:10px;background:var(--well);padding:8px 10px;color:var(--ink)"></div>`).join('')}` : ''}
   ${r.advice.length ? `<p class="h3" style="margin-top:20px">Advice to act on</p>${r.advice.map((a, i) => `<label class="row" style="padding:6px 0;gap:10px"><input type="checkbox" id="rv${i}" checked style="width:18px;height:18px;accent-color:var(--acc)">${esc(a)}</label>`).join('')}` : ''}
-  ${r.mentions.length ? `<p class="h3" style="margin-top:20px">People ${esc(who)} mentioned</p>${r.mentions.map((m, i) => { const ex = findByName(m.name); return `<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="grow"><b style="font-weight:500">${esc(m.name)}</b> <span class="mute sm">${esc([m.role, m.company].filter(Boolean).join(', '))}${m.context ? ' · ' + esc(m.context) : ''}</span>${m.intro ? `<span class="sm" style="display:block">${who === 'them' ? 'They' : esc(who)} will introduce you. LINKUP will remember.</span>` : ''}</span>${m.added ? '<span class="pill">Added</span>' : ex && ex.name.toLowerCase() === m.name.toLowerCase() ? '<span class="pill">In your network</span>' : `<button class="btn sm" data-addm="${i}">Add ${esc(splitName(m.name).first)}</button>`}</div>`; }).join('')}` : ''}
+  ${r.mentions.length ? `<p class="h3" style="margin-top:20px">People ${esc(who)} mentioned</p>${r.mentions.map((m, i) => { const ex = findByName(m.name); return `<div class="row" style="padding:10px 0;border-top:1px solid var(--line)"><span class="grow"><b style="font-weight:500">${esc(m.name)}</b> <span class="mute sm">${esc([m.role, m.company].filter(Boolean).join(', '))}${m.context ? ' · ' + esc(m.context) : ''}</span>${m.intro ? `<span class="sm" style="display:block">${who === 'them' ? 'They' : esc(who)} will introduce you. LinkUp will remember.</span>` : ''}</span>${m.added ? '<span class="pill">Added</span>' : ex && ex.name.toLowerCase() === m.name.toLowerCase() ? '<span class="pill">In your network</span>' : `<button class="btn sm" data-addm="${i}">Add ${esc(splitName(m.name).first)}</button>`}</div>`; }).join('')}` : ''}
   <div class="row" style="gap:16px;margin-top:20px;flex-wrap:wrap"><label class="field" style="flex:1 1 200px">Stage<select id="rstg"><option value="">Not in pipeline</option>${c.stages.map(s => `<option ${s === (r.stage || (x && x.stage)) ? 'selected' : ''}>${esc(s)}</option>`).join('')}</select></label><label class="field" style="flex:1 1 200px">Next follow-up<input type="date" id="rfu" value="${esc(fu)}"></label></div>
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:22px"><button class="btn" data-act="reedit">Edit note</button><button class="btn pri" data-act="saveres">${who === 'them' ? 'Save' : `Save to ${esc(who)}'s page`}</button></div></div>`, 'log');
 }
@@ -1347,13 +1407,13 @@ function rAdd() {
   }
   openOv(`<div class="sheet" role="dialog" aria-labelledby="anh"><div class="sheeth"><h2 id="anh">Add someone new</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
   <button class="drop" data-act="addshot" id="shotDrop" style="width:100%;min-height:300px">
-    <span class="demo" aria-hidden="true"><span class="dcard"><span class="dband"></span><span class="dface"></span><b>John Brown</b><i></i><i style="width:60%"></i><span class="dflash"></span></span><span class="dfields"><span class="faint small">LINKUP fills in</span>${[150, 120, 90].map((w, i) => `<span class="dline" style="width:${w}px;animation-delay:${i * .12}s"></span>`).join('')}</span></span>
+    <span class="demo" aria-hidden="true"><span class="dcard"><span class="dband"></span><span class="dface"></span><b>John Brown</b><i></i><i style="width:60%"></i><span class="dflash"></span></span><span class="dfields"><span class="faint small">LinkUp fills in</span>${[150, 120, 90].map((w, i) => `<span class="dline" style="width:${w}px;animation-delay:${i * .12}s"></span>`).join('')}</span></span>
     <span style="font-size:26px;font-weight:300;letter-spacing:-.03em;margin-top:6px">Screenshot. Drop. <span class="acc">Done.</span></span>
     <span class="mute">${TOUCH ? 'Tap to pick a screenshot of their profile from your photos' : 'Drop a screenshot of their profile here, or press <span class="kbd">Ctrl V</span>'}</span></button>
   <div class="row faint small" style="gap:14px;margin:22px 0 16px" aria-hidden="true"><span class="grow" style="height:1px;background:var(--line)"></span>or<span class="grow" style="height:1px;background:var(--line)"></span></div>
   <div class="row" style="gap:12px;flex-wrap:wrap"><button class="card row grow" style="padding:16px;text-align:left;min-width:220px" data-act="log"><span class="mic" style="width:44px;height:44px;border-radius:50%;background:var(--acc);color:var(--accInk);display:grid;place-items:center">${ic('mic')}</span><span class="stack"><b style="font-weight:500">Say it</b><span class="mute sm">"Met John at the career fair..."</span></span></button>
   <button class="card row grow" style="padding:16px;text-align:left;min-width:220px" data-act="addtype"><span class="ib round" style="width:44px;height:44px">${ic('key')}</span><span class="stack"><b style="font-weight:500">Type it</b><span class="mute sm">Fill in the details yourself</span></span></button></div>
-  <p class="faint small" style="text-align:center;margin-top:18px">LINKUP keeps the details, not the screenshot.</p></div>`, 'add');
+  <p class="faint small" style="text-align:center;margin-top:18px">LinkUp keeps the details, not the screenshot.</p></div>`, 'add');
 }
 async function readShot(file) {
   if (!file || !/^image\//.test(file.type)) { toast('That needs to be an image.'); return; }
@@ -1368,7 +1428,7 @@ async function readShot(file) {
     const g = o && typeof o === 'object' ? o : {};
     f = { name: String(g.name || '').trim(), role: String(g.role || '').trim(), company: String(g.company || '').trim(), url: /^https:\/\//.test(g.url || '') ? g.url : '' };
     S.add.read = true;
-  } catch (e) { toast(e && e.code === 'no_images' ? 'Reading screenshots needs LINKUP open in Claude. Type the details instead.' : "Couldn't read that screenshot. Type the details instead."); }
+  } catch (e) { toast(e && e.code === 'no_images' ? 'Reading screenshots needs LinkUp open in Claude. Type the details instead.' : "Couldn't read that screenshot. Type the details instead."); }
   if (!S.add) return; S.add.f = f; S.add.mode = 'form'; rAdd();
 }
 function addSave() {
@@ -1429,21 +1489,22 @@ function rPick() {
   if (keep) { const i = $('#pkQ'); i.focus(); i.setSelectionRange(i.value.length, i.value.length); }
 }
 
-/* ---------- How to get your own copy (shown on someone else's shared LINKUP) ---------- */
+/* ---------- How to get your own copy (shown on someone else's shared LinkUp) ---------- */
 function openHowCopy() {
   const st = (n, t) => `<div class="row" style="gap:14px;padding:14px 0;border-top:${n > 1 ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:var(--ink);color:var(--bg)">${n}</span><span style="padding-top:3px">${t}</span></div>`;
-  openOv(`<div class="sheet" role="dialog" aria-labelledby="hch" style="max-width:520px"><div class="sheeth"><h2 id="hch">Get your own LINKUP</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  <p class="mute">You're looking at a shared LINKUP. Make your own copy and your network saves privately in your Claude account. It takes ten seconds.</p>
-  <div style="margin-top:14px">${st(1, 'At the very top left of this page, click <b style="font-weight:500">⋯</b> next to "LINKUP".')}${st(2, 'Choose <b style="font-weight:500">Duplicate</b>, then <b style="font-weight:500">Duplicate</b> again to confirm.')}${st(3, 'Your copy opens as "LINKUP (Copy)". Tap <b style="font-weight:500">Get started</b> there. It\'s yours from here on.')}</div>
+  openOv(`<div class="sheet" role="dialog" aria-labelledby="hch" style="max-width:520px"><div class="sheeth"><h2 id="hch">Get your own LinkUp</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
+  <p class="mute">You're looking at a shared LinkUp. Make your own copy and your network saves privately in your Claude account. It takes ten seconds.</p>
+  <div style="margin-top:14px">${st(1, 'At the very top left of this page, click <b style="font-weight:500">⋯</b> next to "LinkUp".')}${st(2, 'Choose <b style="font-weight:500">Duplicate</b>, then <b style="font-weight:500">Duplicate</b> again to confirm.')}${st(3, 'Your copy opens as "LinkUp (Copy)". Tap <b style="font-weight:500">Get started</b> there. It\'s yours from here on.')}</div>
   <p class="faint sm row" style="gap:8px;margin-top:14px">${ic('lock')}Nobody else can see your copy or what you save in it, including the person who shared this one.</p>
   <div class="row" style="justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-act="sample">Try sample people first</button><button class="btn ink" data-close>Got it</button></div></div>`, 'howcopy');
 }
-/* LINKUP: routing, rendering, events, capabilities */
+/* LinkUp: routing, rendering, events, capabilities */
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function route() {
   const h = (location.hash || '').slice(1); const [v, a, b] = h.split('/');
   const map = { today: 'today', people: 'people', groups: 'groups', pipeline: 'pipeline', p: 'person', goal: 'goal', settings: 'settings', setup: 'setup', coffee: 'coffee', fill: 'fill', keep: 'keep' };
   S.view = map[v] || 'today'; if (['today', 'people', 'groups', 'pipeline'].includes(S.view)) S.backTo = S.view; S.arg = ''; try { S.arg = a ? decodeURIComponent(a) : ''; } catch (e) { S.arg = a || ''; } S.arg2 = b || '';
+  if (S.ov === 'menu') closeOv();
   if (!h && S.loaded && !S.all.length && !(S.cfg && S.cfg.setup)) { S.view = 'setup'; if (S.cfg && S.cfg.requested) S.arg = '5'; }
   render(true);
 }
@@ -1460,22 +1521,25 @@ function render(scroll) {
     const v = S.view, body = v === 'people' ? vPeople() : v === 'groups' ? vGroups() : v === 'pipeline' ? vPipeline() : v === 'person' ? vPerson(S.arg) : v === 'goal' ? vGoal() : v === 'settings' ? vSettings() : v === 'coffee' ? vCoffee(S.arg, S.arg2) : v === 'fill' ? vFill() : vToday();
     html = header() + body;
   }
-  const y = W.scrollY; app.innerHTML = html;
+  const y = W.scrollY; app.className = (S.loaded || !S.db) && ['setup', 'keep'].includes(S.view) ? '' : 'shell'; app.innerHTML = html;
   if (keep) { const el = D.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
   if (scroll) W.scrollTo(0, 0); else W.scrollTo(0, y);
-  D.title = { today: 'Today', people: 'People', groups: 'Groups', pipeline: 'Pipeline', person: (S.byId.get(S.arg) || {}).name || 'Person', goal: 'Your goal', settings: 'Settings', setup: 'Welcome', coffee: 'Coffee chat' }[S.view] + ' · LINKUP';
+  D.title = { today: 'Today', people: 'People', groups: 'Groups', pipeline: 'Pipeline', person: (S.byId.get(S.arg) || {}).name || 'Person', goal: 'Your goal', settings: 'Settings', setup: 'Welcome', coffee: 'Coffee chat' }[S.view] + ' · LinkUp';
 }
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
+  if (d.ftab) { S.ftab = d.ftab; S.snzOpen = null; render(); const b = $(`[data-ftab="${d.ftab}"]`); if (b) b.focus(); return; }
+  if (d.pf) { S.pf.f = d.pf; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; return; }
+  if (d.scrollto) { const el = D.getElementById(d.scrollto); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (d.cf !== undefined) { const r = cres; cres = null; $('#overlay').innerHTML = ''; S.ov = null; if (r) r(d.cf === '1'); return; }
   if (d.close !== undefined || d.scrim !== undefined) { closeOv(); return; }
   if (d.conv) { const k = d.conv.lastIndexOf(':'); openConv(d.conv.slice(0, k), d.conv.slice(k + 1)); return; }
-  if (d.cvdone !== undefined) { convSync(); const a = S.conv && S.conv.actions[+d.cvdone]; if (a) { a.done = !a.done; rConvActs(); } return; }
+  if (d.cvdone !== undefined) { convSync(); const a = S.conv && S.conv.actions[+d.cvdone]; if (a) { a.done = !a.done; if (a.done) a.doneAt = Date.now(); else delete a.doneAt; rConvActs(); } return; }
   if (d.cvrm !== undefined) { convSync(); if (S.conv) { S.conv.actions.splice(+d.cvrm, 1); rConvActs(); } return; }
   if (d.mktarget) { const all = list(C().companies); if (!all.some(x => x.toLowerCase() === d.mktarget.toLowerCase())) saveCfg({ companies: [...all, d.mktarget].join(', ') }); toast(`${d.mktarget} is now a target company.`); return; }
   if (d.shortlist) { const x = S.byId.get(d.shortlist); if (x) { savePerson(x.id, { stage: 'Shortlist' }); toast(`${x.first || x.name} is on your shortlist.`); if (S.ov === 'pick') rPick(); } return; }
@@ -1485,12 +1549,12 @@ D.addEventListener('click', e => {
   if (d.more) { S.pf[d.more] += 40; render(); return; }
   if (d.co) { S.pf.q = d.co; S.pf.f = 'all'; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
   if (d.gopen) { e.preventDefault(); S.pf.f = 'g:' + d.gopen; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
-  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) a.done = true; })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '' }); toast(`Done with ${x.first || x.name} for now.`); return; }
+  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); let n = 0; logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) { a.done = true; a.doneAt = Date.now(); n++; } })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '', ...(n ? {} : { doneOn: today() }) }); toast(`Done with ${x.first || x.name} for now.`); return; }
   if (d.snooze) { S.snzOpen = S.snzOpen === d.snooze ? null : d.snooze; render(); return; }
   if (d.snz) { const i = d.snz.lastIndexOf('|'); snoozeTo(d.snz.slice(0, i), d.snz.slice(i + 1)); return; }
   if (d.nudge) { e.preventDefault(); go('#coffee/' + encodeURIComponent(d.nudge) + '/reach'); return; }
   if (d.stage !== undefined && d.id) { savePerson(d.id, { stage: d.stage }); return; }
-  if (d.adone) { const [id, i, j] = cut(d.adone, 2); const cur = S.people[id] || seed(id); const logs = JSON.parse(JSON.stringify(cur.logs || [])); const x = S.byId.get(id); const real = x.logs[+i]; const li = logs.findIndex(l => l.at === real.at); if (li >= 0 && logs[li].actions[+j]) { logs[li].actions[+j].done = true; savePerson(id, { logs }); toast('Nice. Marked done.'); } return; }
+  if (d.adone) { const [id, i, j] = cut(d.adone, 2); const cur = S.people[id] || seed(id); const logs = JSON.parse(JSON.stringify(cur.logs || [])); const x = S.byId.get(id); const real = x.logs[+i]; const li = logs.findIndex(l => l.at === real.at); if (li >= 0 && logs[li].actions[+j]) { logs[li].actions[+j].done = true; logs[li].actions[+j].doneAt = Date.now(); savePerson(id, { logs }); toast('Nice. Marked done.'); } return; }
   if (d.advice) { const [id, i] = cut(d.advice, 1); const cur = S.people[id] || seed(id); const adv = JSON.parse(JSON.stringify(cur.advice || [])); if (adv[+i]) { adv[+i].done = !adv[+i].done; savePerson(id, { advice: adv }); } return; }
   if (d.tog) { const [id, g] = cut(d.tog, 1); const x = S.byId.get(id); const gs = x.groups.includes(g) ? x.groups.filter(y => y !== g) : [...x.groups, g]; savePerson(id, { groups: gs }); return; }
   if (d.mkgroup) { const idea = GIDEAS[d.mkgroup]; if (!idea) { openNewGroup(d.mkgroup); return; } const c = C(), id = 'g' + Date.now().toString(36), who = S.all.filter(idea[1]).slice(0, 80);
@@ -1520,6 +1584,7 @@ D.addEventListener('click', e => {
   else if (a === 'saveres') saveRes();
   else if (a === 'reedit') { S.log.res = null; rLog(); }
   else if (a === 'ask') openAsk();
+  else if (a === 'menu') openMenu();
   else if (a === 'add') { closeOv(); openAdd(); }
   else if (a === 'addshot') $('#imgIn').click();
   else if (a === 'addtype') { S.add = { mode: 'form', f: {} }; rAdd(); }
@@ -1546,7 +1611,7 @@ D.addEventListener('click', e => {
   else if (a === 'recentclear') confirmBox('Clear what you found?', 'The summary and talking points go. Your game plan stays.', 'Clear', true).then(ok => { if (ok) savePerson(d.id, { recent: null }); });
   else if (a === 'thanks') writeThanks(d.id);
   else if (a === 'copydraft') { const ta = $('#draftTxt'); if (!ta) return; navigator.clipboard.writeText(ta.value).then(() => toast('Copied. Paste it into LinkedIn or email.'), () => { ta.select(); toast('Press Ctrl+C to copy.'); }); }
-  else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7) }); toast(`Marked as sent. LINKUP will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
+  else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7) }); toast(`Marked as sent. LinkUp will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
   else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; const was = (S.byId.get(d.id) || {}).name || '', now = (g('first').trim() + ' ' + g('last').trim()).trim();
     if (was && now && was.toLowerCase() !== now.toLowerCase()) S.all.forEach(y => { const p = S.people[y.id] || {}; const patch = {}; if ((p.from || '').toLowerCase() === was.toLowerCase()) patch.from = now; if (Array.isArray(p.logs) && p.logs.some(l => (l.mentions || []).some(m => String(m).toLowerCase() === was.toLowerCase()))) patch.logs = p.logs.map(l => ({ ...l, mentions: (l.mentions || []).map(m => String(m).toLowerCase() === was.toLowerCase() ? now : m) })); if (Object.keys(patch).length) savePerson(y.id, patch, true); });
     savePerson(d.id, { first: g('first').trim(), last: g('last').trim(), position: g('position').trim(), company: g('company').trim(), edited: true, url: fixUrl(g('url')) }); S.editP = null; toast('Details saved.'); render(); }
@@ -1639,16 +1704,16 @@ function wireDict(d) {
   d.onFinal(({ text }) => { const t = $('#lt'); if (t && text) { t.value += (t.value && !/\s$/.test(t.value) ? ' ' : '') + text; if (S.log) S.log.text = t.value; } const p = $('#lpart'); if (p) p.textContent = ''; });
   d.onState(({ state }) => { const was = S.listening; S.listening = state === 'listening'; if (was !== S.listening && S.ov === 'log' && S.log && !S.log.res && !S.log.busy) { if (S.log) S.log.text = ($('#lt') || {}).value || S.log.text; rLog(); } });
 }
-// The installed app gets its own icon; elsewhere we track whether LINKUP is installed so we can offer Install or Open.
+// The installed app gets its own icon; elsewhere we track whether LinkUp is installed so we can offer Install or Open.
 function iconPng() {
-  const c = D.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const k = 256 / 100;
-  g.fillStyle = '#0E0E10'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 56) : g.rect(0, 0, 256, 256); g.fill();
-  g.save(); g.translate(28, 20); g.scale(k * .78, k * .78);
-  g.strokeStyle = '#F3F3F1'; g.lineWidth = 6; g.lineCap = 'round';
-  ['M50 79C50 70 49 62 50 54', 'M50 67C43 63 33 58 25 50', 'M50 61C58 57 67 51 75 43', 'M50 55C46 45 42 37 36 29', 'M50 55C54 45 58 36 63 25'].forEach(d => g.stroke(new Path2D(d)));
-  g.fillStyle = '#F3F3F1'; [[25, 50], [75, 43], [36, 28]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7.4, 0, 7); g.fill(); });
-  g.fillStyle = '#FF6A3D'; g.beginPath(); g.arc(63, 22, 9, 0, 7); g.fill();
-  g.beginPath(); g.arc(50, 86, 7.2, 0, 7); g.stroke(); g.restore();
+  const c = D.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 256, 256); bg.addColorStop(0, '#3D7BF6'); bg.addColorStop(1, '#1C45B5');
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 58) : g.rect(0, 0, 256, 256); g.fill();
+  g.save(); g.translate(26, 22); g.scale(2.04, 2.04);
+  g.strokeStyle = g.fillStyle = '#FFFFFF'; g.lineWidth = 4.6; g.lineCap = 'round';
+  TREE_STEMS.forEach(d => g.stroke(new Path2D(d)));
+  TREE_LEAVES.forEach(([tf, d]) => { const m = tf.match(/translate\(([\d.]+) ([\d.]+)\) rotate\((-?[\d.]+)\)/); g.save(); g.translate(+m[1], +m[2]); g.rotate(+m[3] * Math.PI / 180); g.fill(new Path2D(d)); g.restore(); });
+  g.restore();
   return c.toDataURL('image/png');
 }
 async function setupDesktop(d) {
@@ -1657,11 +1722,6 @@ async function setupDesktop(d) {
   if (!d.install) return;
   const read = async () => { try { const st = await d.install.state(); if (st !== S.deskState) { S.deskState = st; if (['settings', 'keep', 'today'].includes(S.view)) render(); } } catch (e) {} };
   await read(); W.addEventListener('focus', read); D.addEventListener('visibilitychange', () => { if (!D.hidden) read(); });
-}
-function wakeTrees() {
-  S.animOK = true;
-  D.querySelectorAll('.bz[data-pend]').forEach(z => { const t = D.createElement('div'); t.innerHTML = bonsai(parseFloat(z.style.width)); z.replaceWith(t.firstChild); });
-  D.querySelectorAll('[data-wpend]').forEach(z => { const t = D.createElement('span'); t.innerHTML = wordmark(); z.replaceWith(t.firstChild); });
 }
 // One-time move of data saved before private spaces existed (only the app's owner had any).
 // Runs only when this person's private space is confirmed empty from the server, never from cache.
@@ -1689,9 +1749,10 @@ async function migrate() {
   } catch (e) { unbusy(); toast("Couldn't finish moving your data. Reload to try again; nothing was lost."); }
 }
 function start() {
-  rebuild(); route();
-  // the light show starts once the page is on screen, so the first paint stays quick
-  setTimeout(() => (W.requestIdleCallback || (f => f()))(wakeTrees), 1600);
+  cssGuard(); rebuild(); route();
+  // Inter and the serif accent load the same way the page's own fonts do (copies from before 1.2 asked for Geist)
+  if (!D.querySelector('link[href*="family=Inter"]')) { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@1&display=swap'; D.head.appendChild(l); }
+  const fav = D.querySelector('link[rel="icon"]'); if (fav) fav.href = 'data:image/svg+xml,' + encodeURIComponent(MARK.replace('class="mark"', 'xmlns="http://www.w3.org/2000/svg" color="#245BD8"').replace(' aria-hidden="true"', ''));
   const tm = setTimeout(() => { if (!S.loaded) { S.loaded = true; render(); } }, 12000);
   Promise.all([use('db'), use('user')]).then(async ([db, user]) => {
     let uid = null; try { uid = user ? await user.id() : null; } catch (e) { uid = null; }
@@ -1739,7 +1800,7 @@ D.addEventListener('keydown', e => {
   if (['afName', 'afRole', 'afCo', 'afUrl', 'afFrom'].includes(e.target.id)) { const b = $('[data-act="addsave"]'); if (b) { e.preventDefault(); b.click(); } }
   else if (e.target.dataset && e.target.dataset.from) { e.preventDefault(); e.target.blur(); }
 });
-/* LINKUP updates.
+/* LinkUp updates.
    A copy asks npm (package linkup-crm, through jsDelivr) whether a newer version exists by loading a small
    stylesheet that is never applied and never runs code: it only carries the version number, the notes and
    each file's fingerprint. Nothing changes until the owner clicks Update. index.html then loads that exact
@@ -1763,12 +1824,12 @@ function checkUpdate(manual) {
   const u = updState(); if (u.busy || S.viewOnly || S.local) return; u.busy = true; if (manual) render();
   const l = D.createElement('link'); l.rel = 'stylesheet'; l.media = 'not all'; l.crossOrigin = 'anonymous';
   l.href = UPD_CDN + 'latest/update.css?h=' + Math.floor(Date.now() / 36e5);
-  const done = ok => { u.busy = false; u.checked = Date.now(); u.failed = !ok; l.remove(); render(); if (manual) toast(!ok ? "Couldn't check for updates right now." : u.latest ? `LINKUP ${u.latest.v} is ready.` : "You're on the latest LINKUP."); };
+  const done = ok => { u.busy = false; u.checked = Date.now(); u.failed = !ok; l.remove(); render(); if (manual) toast(!ok ? "Couldn't check for updates right now." : u.latest ? `LinkUp ${u.latest.v} is ready.` : "You're on the latest LinkUp."); };
   l.onload = () => { let m = null; try { m = readManifest(l.sheet); } catch (e) {} u.latest = m && semNewer(m.v, VERSION) ? m : null; done(true); };
   l.onerror = () => done(false);
   D.head.appendChild(l);
 }
-// your choice follows you: Update on one computer, and LINKUP updates on your others when they next open
+// your choice follows you: Update on one computer, and LinkUp updates on your others when they next open
 function updSync() {
   const c = C().code; let pin = null;
   try { pin = JSON.parse(localStorage.getItem('linkup-code') || 'null'); } catch (e) { return; }
@@ -1776,15 +1837,30 @@ function updSync() {
   try { if (sessionStorage.getItem('linkup-sync') === c.v) return; sessionStorage.setItem('linkup-sync', c.v); localStorage.setItem('linkup-code', JSON.stringify({ v: c.v, h: c.h })); } catch (e) { return; }
   location.reload();
 }
+// Copies from before 1.2 run a new version's code without waiting for its stylesheet. If that stylesheet fails its
+// fingerprint check, the new code would run with the old look. When that happens, go back to the built-in version
+// (and don't retry it this session), so a copy is always either fully new or fully built-in.
+function cssGuard() {
+  // the loader marks where the code came from only after it has run, so read the script's own address instead
+  const me = (D.currentScript && D.currentScript.src) || '';
+  if (window.__LINKUP_FROM !== 'cdn' && !/^https:\/\/cdn\.jsdelivr\.net\/npm\/linkup-crm@/.test(me)) return;
+  const ok = () => getComputedStyle(D.documentElement).getPropertyValue('--lucss').trim() === '1';
+  let gone = false;
+  const back = () => { if (gone || ok()) return; gone = true; let pin = null; try { pin = JSON.parse(localStorage.getItem('linkup-code') || 'null'); localStorage.removeItem('linkup-code'); sessionStorage.setItem('linkup-sync', pin && pin.v ? pin.v : ''); } catch (e) { return; } location.reload(); };
+  if (ok()) return;
+  const l = Array.from(D.querySelectorAll('link[rel="stylesheet"]')).find(x => /^https:\/\/cdn\.jsdelivr\.net\/npm\/linkup-crm@\d{1,3}\.\d{1,3}\.\d{1,3}\/app\/app\.css$/.test(x.href));
+  if (l) { l.addEventListener('load', () => setTimeout(back, 50)); l.addEventListener('error', back); }
+  setTimeout(back, l ? 6000 : 300);
+}
 function updBanner() {
   const u = updState(), m = u.latest; let later = '';
   try { later = localStorage.getItem('linkup-later') || ''; } catch (e) {}
   if (!m || later === m.v || S.viewOnly) return '';
-  return `<div class="card row" style="margin:0 0 22px;padding:14px 18px;gap:14px;flex-wrap:wrap;box-shadow:var(--lift),inset 0 0 0 1px var(--accGlow)"><span class="ib" aria-hidden="true">${ic('down')}</span><span class="grow" style="min-width:200px"><span style="display:block;font-weight:500">LINKUP ${esc(m.v)} is ready</span><span class="mute sm">${esc(m.notes || 'Fixes and improvements.')}</span></span><button class="btn sm pri" data-act="upd">Update</button><button class="btn sm" data-act="updlater">Later</button></div>`;
+  return `<div class="card row" style="margin:0 0 22px;padding:14px 18px;gap:14px;flex-wrap:wrap;box-shadow:var(--lift),inset 0 0 0 1px var(--accGlow)"><span class="ib" aria-hidden="true">${ic('down')}</span><span class="grow" style="min-width:200px"><span style="display:block;font-weight:500">LinkUp ${esc(m.v)} is ready</span><span class="mute sm">${esc(m.notes || 'Fixes and improvements.')}</span></span><button class="btn sm pri" data-act="upd">Update</button><button class="btn sm" data-act="updlater">Later</button></div>`;
 }
 function openUpd() {
   const m = updState().latest; if (!m) { checkUpdate(true); return; }
-  openOv(`<div class="sheet" role="dialog" aria-labelledby="udh" style="max-width:520px"><div class="sheeth"><h2 id="udh">Update to LINKUP ${esc(m.v)}</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
+  openOv(`<div class="sheet" role="dialog" aria-labelledby="udh" style="max-width:520px"><div class="sheeth"><h2 id="udh">Update to LinkUp ${esc(m.v)}</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
   <p style="margin-top:4px">${esc(m.notes || 'Fixes and improvements.')}</p>
   <p class="mute" style="margin-top:14px">Your network stays exactly where it is. Only the app changes. You're on ${esc(VERSION)} now.</p>
   <div class="card" style="padding:14px 16px;margin-top:16px"><p style="font-weight:500">Back up first</p><p class="mute sm" style="margin-top:2px">Takes a second. If anything ever goes wrong, you can restore from it.</p><button class="btn sm" style="margin-top:10px" data-act="backup">${ic('down')} Download a backup</button></div>
@@ -1793,7 +1869,7 @@ function openUpd() {
 async function doUpd() {
   const m = updState().latest; if (!codeOk(m)) return;
   const code = { v: m.v, h: m.h };
-  try { localStorage.setItem('linkup-code', JSON.stringify(code)); } catch (e) { toast("This browser won't let LINKUP update. Try the Claude desktop app or Chrome."); return; }
+  try { localStorage.setItem('linkup-code', JSON.stringify(code)); } catch (e) { toast("This browser won't let LinkUp update. Try the Claude desktop app or Chrome."); return; }
   try { await saveCfg({ code }); } catch (e) {}
   toast('Updating…'); setTimeout(() => location.reload(), 400);
 }
@@ -1804,7 +1880,7 @@ async function updBack() {
 }
 function updRow() {
   const u = updState(), from = window.__LINKUP_FROM;
-  const txt = `You're on LINKUP ${esc(VERSION)}.` + (u.latest ? ` Version ${esc(u.latest.v)} is ready.` : u.checked && !u.failed ? ' This is the latest.' : '') + (from === 'fallback' ? " Your update couldn't load, so this is the version built into your copy." : '');
+  const txt = `You're on LinkUp ${esc(VERSION)}.` + (u.latest ? ` Version ${esc(u.latest.v)} is ready.` : u.checked && !u.failed ? ' This is the latest.' : '') + (from === 'fallback' ? " Your update couldn't load, so this is the version built into your copy." : '');
   const btns = (u.latest ? '<button class="btn sm pri" data-act="upd">Update</button>' : `<button class="btn sm" data-act="updcheck">${u.busy ? 'Checking…' : 'Check now'}</button>`) + (from === 'cdn' || from === 'fallback' ? '<button class="btn sm" data-act="updback">Use built-in version</button>' : '');
   return { txt, btns };
 }

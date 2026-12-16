@@ -1,4 +1,4 @@
-/* LINKUP: LinkedIn import (CSV or zip), sample network, backup, delete */
+/* LinkUp: LinkedIn import (CSV or zip), sample network, backup, delete */
 function parseCSV(t) { const rows = []; let row = [], f = '', q = false; for (let i = 0; i < t.length; i++) { const ch = t[i]; if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; } else if (ch === '"') q = true; else if (ch === ',') { row.push(f); f = ''; } else if (ch === '\n' || ch === '\r') { if (ch === '\r' && t[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; } else f += ch; } if (f || row.length) { row.push(f); rows.push(row); } return rows; }
 function pdate(s) { s = String(s || '').trim(); const m = s.match(/^(\d{1,2})[\s-]+([A-Za-z]{3})[a-z]*[\s-]+(\d{4})$/); if (m) { const mi = MON.findIndex(x => x.toLowerCase() === m[2].toLowerCase()); if (mi >= 0) return m[3] + '-' + pad(mi + 1) + '-' + pad(+m[1]); } if (isISO(s)) return s; const d = new Date(s); return isNaN(d) ? '' : iso(d); }
 function mkId(u, f, l, c) { const m = String(u || '').match(/linkedin\.com\/in\/([^/?#]+)/i); let s = m ? m[1] : ''; try { s = decodeURIComponent(s); } catch (e) {} s = s.replace(/[^A-Za-z0-9_\-.~@+]/g, '-').slice(0, 100); return s ? 'li-' + s : 'n-' + hash(f + '|' + l + '|' + c).toString(36); }
@@ -110,7 +110,7 @@ async function mergeManual(rows) {
   rebuild();
 }
 
-/* sample network: made-up people for trying LINKUP */
+/* sample network: made-up people for trying LinkUp */
 const FN = ['Alex', 'Maya', 'Daniel', 'Grace', 'Omar', 'Sofia', 'Ethan', 'Nina', 'Ravi', 'Chloe', 'Marco', 'Hannah', 'Kwame', 'Isabel', 'Tyler', 'Mei', 'Jamal', 'Elena', 'Noah', 'Fatima', 'Lucas', 'Zoe', 'Arjun', 'Olivia', 'Diego', 'Leah', 'Kenji', 'Amara', 'Ben', 'Rosa', 'Victor', 'Tara', 'Samir', 'Julia', 'Andre', 'Keisha', 'Felix', 'Hugo', 'Ines'];
 const LN = ['Chen', 'Patel', 'Johnson', 'Garcia', 'Kim', 'Williams', 'Okoye', 'Rossi', 'Murphy', 'Singh', 'Brown', 'Lopez', 'Ahmed', 'Davis', 'Martin', 'Silva', 'Clarke', 'Ito', 'Mensah', 'Walker', 'Haddad', 'Novak', 'Shah', 'Adams', 'Moreau', 'Baker', 'Cohen', 'Park'];
 const CO = [['Microsoft', 3], ['NVIDIA', 1], ['Snowflake', 1], ['Google', 3], ['Adobe', 1], ['Salesforce', 2], ['Stripe', 1], ['Amazon', 4], ['Meta', 2], ['Deloitte', 5], ['Accenture', 4], ['JPMorgan Chase', 4], ['Delta Air Lines', 4], ['The Home Depot', 4], ['Coca-Cola', 3], ['Georgia Tech', 3], ['Cisco', 2], ['IBM', 2], ['McKinsey and Company', 2], ['Bank of America', 4], ['Intuit', 1], ['UPS', 3], ['Truist', 3], ['State Farm', 3], ['Kroger', 2], ['EY', 3], ['Stealth startup', 2]];
@@ -163,7 +163,7 @@ async function loadSample() {
   if (!ready()) return;
   if (S.ov) closeOv();
   if (S.all.length && !C().sample) { if (!await confirmBox('Replace your network with sample people?', 'Your imported connections will be removed.', 'Use sample people', true)) return; }
-  // sample people live only in the page (rebuilt on each visit), so trying LINKUP adds almost nothing to storage
+  // sample people live only in the page (rebuilt on each visit), so trying LinkUp adds almost nothing to storage
   toast('Loading sample people…', true);
   for (const id of Object.keys(S.dbPeople)) { delete S.dbPeople[id]; await del('people/' + id); }
   for (const c of S.dbChunks) await del('net/' + c.id); S.dbChunks = [];
@@ -172,7 +172,7 @@ async function loadSample() {
 }
 async function clearAll() {
   if (!ready()) return;
-  if (!await confirmBox('Delete everything?', "Every person, note, chat and group in LINKUP will be erased. This can't be undone.", 'Delete my data', true)) return;
+  if (!await confirmBox('Delete everything?', "Every person, note, chat and group in LinkUp will be erased. This can't be undone.", 'Delete my data', true)) return;
   toast('Deleting…', true);
   const ids = Object.keys(S.dbPeople), ch = S.dbChunks.map(c => c.id);
   S.dbPeople = {}; S.dbChunks = []; S.cfg = null; rebuild(); render();
@@ -180,7 +180,7 @@ async function clearAll() {
   unbusy(); toast('All your data is deleted.'); go('#setup');
 }
 async function backupCsv() {
-  if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
+  if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   const qv = v => { let t = String(v ?? ''); if (/^[=+\-@\t\r]/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; }, c = C();
   const gname = id => (c.groups.find(g => g.id === id) || {}).name || '';
   const head = ['First name', 'Last name', 'Title', 'Company', 'LinkedIn', 'Connected on', 'Fits goal', 'Stage', 'Next follow-up', 'Last talked', 'Groups', 'Who introduced you', 'Notes', 'Chat history'];
@@ -189,21 +189,21 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.1.2', RELEASED = 'December 2026';
+const VERSION = '1.2.0', RELEASED = 'December 2026';
 async function backup() {
-  if (!S.dl) { toast('Downloading needs the LINKUP page open in Claude.'); return; }
+  if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
   const cfg = { ...(S.cfg || {}) }; delete cfg.movedPrivate;
   const data = { app: 'LINKUP', format: 1, version: VERSION, exported: new Date().toISOString(), cfg, rows: S.dbChunks.flatMap(c => c.rows || []), people: S.dbPeople };
   try { await S.dl.save({ filename: 'linkup-backup-' + today() + '.json', data: JSON.stringify(data) }); toast('Backup saved. Keep it somewhere safe.'); } catch (e) { if (e && e.code !== 'declined') toast("Couldn't save the file here."); }
 }
-// a backup is a file anyone could have edited: keep only the shapes LINKUP writes, as plain text
+// a backup is a file anyone could have edited: keep only the shapes LinkUp writes, as plain text
 const OKID = id => typeof id === 'string' && /^[\w.~:@+-]{1,160}$/.test(id) && !/^\.+$/.test(id) && !['__proto__', 'constructor', 'prototype'].includes(id);
 const tx = (v, n = 4000) => typeof v === 'string' ? v.slice(0, n) : typeof v === 'number' ? String(v) : '';
 const arr = v => Array.isArray(v) ? v : [];
 function cleanPerson(p) {
   const o = JSON.parse(JSON.stringify(p));
-  for (const k of ['first', 'last', 'company', 'position', 'email', 'src', 'connected', 'stage', 'stageAt', 'notes', 'metAt', 'why', 'next', 'from']) if (k in o) o[k] = tx(o[k]);
+  for (const k of ['first', 'last', 'company', 'position', 'email', 'src', 'connected', 'stage', 'stageAt', 'notes', 'metAt', 'why', 'next', 'from', 'snz', 'doneOn']) if (k in o) o[k] = tx(o[k]);
   if ('url' in o) o.url = safeUrl(o.url);
   if (o.recent != null) { if (typeof o.recent !== 'object' || Array.isArray(o.recent)) delete o.recent; else { o.recent.summary = arr(o.recent.summary).map(tx); o.recent.points = arr(o.recent.points).map(tx); const q = o.recent.question; o.recent.question = q && typeof q === 'object' && typeof q.q === 'string' ? { q: q.q, why: tx(q.why) } : null; } }
   if (o.about != null) { const ab = {}; if (typeof o.about === 'object' && !Array.isArray(o.about)) for (const k in o.about) if (/^\w{1,30}$/.test(k)) ab[k] = tx(o.about[k]); o.about = ab; }
@@ -211,7 +211,7 @@ function cleanPerson(p) {
   o.advice = arr(o.advice).filter(a => a && (typeof a === 'string' || typeof a === 'object')).slice(0, 50);
   o.logs = arr(o.logs).filter(l => l && typeof l === 'object' && !Array.isArray(l)).slice(0, 80).map(l => {
     l.at = isFinite(+l.at) && +l.at > 0 ? +l.at : Date.now() - Math.random() * 1e6;
-    l.actions = arr(l.actions).filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => ({ ...a, text: tx(a.text), due: tx(a.due, 10) }));
+    l.actions = arr(l.actions).filter(a => a && typeof a === 'object' && !Array.isArray(a)).map(a => { const o = { ...a, text: tx(a.text), due: tx(a.due, 10) }; if (isFinite(+o.doneAt) && +o.doneAt > 0) o.doneAt = +o.doneAt; else delete o.doneAt; return o; });
     l.mentions = arr(l.mentions).filter(m => m && (typeof m === 'string' || typeof m === 'object'));
     for (const k of ['date', 'summary', 'raw', 'kind']) l[k] = tx(l[k], k === 'raw' ? 20000 : 4000);
     return l;
@@ -232,13 +232,13 @@ function cleanBackup(d) {
 }
 async function restoreFile(file) {
   if (!file || !ready()) return;
-  if (file.size > 60e6) { toast("That file is too big to be a LINKUP backup."); return; }
+  if (file.size > 60e6) { toast("That file is too big to be a LinkUp backup."); return; }
   let d; try { d = JSON.parse(await file.text()); } catch (e) { d = null; }
-  if (!d || d.app !== 'LINKUP' || !Array.isArray(d.rows) || !d.people || typeof d.people !== 'object' || Array.isArray(d.people)) { toast("That isn't a LINKUP backup file. It should end in .json."); return; }
+  if (!d || d.app !== 'LINKUP' || !Array.isArray(d.rows) || !d.people || typeof d.people !== 'object' || Array.isArray(d.people)) { toast("That isn't a LinkUp backup file. It should end in .json."); return; }
   d = cleanBackup(d);
   if (!d.rows.length && !Object.keys(d.people).length) { toast("That backup has no people in it."); return; }
   const n = d.rows.length + Object.keys(d.people || {}).filter(id => !d.rows.some(r => r[0] === id)).length, when = typeof d.exported === 'string' && /^\d{4}-\d\d-\d\d/.test(d.exported) ? fmtD(d.exported.slice(0, 10)) : 'an earlier date';
-  if (!await confirmBox(`Restore your backup from ${when}?`, `${plural(n, 'person', 'people')} with their notes, chats and groups. ${S.all.length && !C().sample ? 'This replaces what\'s in this LINKUP now.' : ''}`, 'Restore', !!(S.all.length && !C().sample))) return;
+  if (!await confirmBox(`Restore your backup from ${when}?`, `${plural(n, 'person', 'people')} with their notes, chats and groups. ${S.all.length && !C().sample ? 'This replaces what\'s in this LinkUp now.' : ''}`, 'Restore', !!(S.all.length && !C().sample))) return;
   if (S.viewOnly || S.local) { toast('Make your own copy first. This shared one can\'t save.'); return; }
   try {
     toast('Restoring…', true);
@@ -256,10 +256,10 @@ async function restoreFile(file) {
 }
 function openUpdate() {
   const st = (n, t) => `<div class="row" style="gap:14px;padding:14px 0;border-top:${n > 1 ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:var(--ink);color:var(--bg)">${n}</span><span style="padding-top:3px;flex:1">${t}</span></div>`;
-  openOv(`<div class="sheet" role="dialog" aria-labelledby="uph" style="max-width:560px"><div class="sheeth"><h2 id="uph">Get the latest LINKUP</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  <p class="mute">You're on LINKUP ${VERSION} (${RELEASED}). Most updates arrive with the Update button in Settings, no copying needed. A fresh copy is only for the rare bigger change. Moving takes about a minute and keeps everything.</p>
-  <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LINKUP.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm ink" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
-  ${st(2, `<b style="font-weight:500">Make a fresh copy.</b> Open <a href="${APP_URL}" target="_blank" rel="noopener">the LINKUP link</a>, click <b style="font-weight:500">⋯</b> next to "LINKUP" at the top left, then <b style="font-weight:500">Duplicate</b>.`)}
+  openOv(`<div class="sheet" role="dialog" aria-labelledby="uph" style="max-width:560px"><div class="sheeth"><h2 id="uph">Get the latest LinkUp</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
+  <p class="mute">You're on LinkUp ${VERSION} (${RELEASED}). Most updates arrive with the Update button in Settings, no copying needed. A fresh copy is only for the rare bigger change. Moving takes about a minute and keeps everything.</p>
+  <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LinkUp.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm ink" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
+  ${st(2, `<b style="font-weight:500">Make a fresh copy.</b> Open <a href="${APP_URL}" target="_blank" rel="noopener">the LinkUp link</a>, click <b style="font-weight:500">⋯</b> next to "LinkUp" at the top left, then <b style="font-weight:500">Duplicate</b>.`)}
   ${st(3, `<b style="font-weight:500">Restore in the new copy.</b> On its first screen click <b style="font-weight:500">Restore a backup</b>, or go to Settings, then Restore from a backup, and pick the file.`)}</div>
   <p class="faint sm" style="margin-top:12px">Your old copy keeps working until you delete it.</p></div>`, 'update');
 }
@@ -269,8 +269,8 @@ function zipHelp(fname) {
   const names = (S.zipNames || []).filter(n => !/\/$/.test(n)), show = names.slice(0, 14);
   const basic = /basic/i.test(fname) || (names.some(n => /(^|\/)profile\.csv$/i.test(n)) && names.length < 40);
   openOv(`<div class="sheet" role="dialog" aria-labelledby="zh" style="max-width:600px"><div class="sheeth"><h2 id="zh">No connections in this zip</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
-  <p class="mute">LINKUP looked inside <b style="color:var(--ink);font-weight:500">${esc(fname)}</b> for a file called Connections.csv and didn't find one.</p>
-  <div style="margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--well);max-height:220px;overflow:auto"><p class="cap" style="margin-bottom:8px">What's inside (${names.length} file${names.length === 1 ? '' : 's'})</p>${show.map(n => `<p class="sm" style="padding:2px 0">${esc(n)}</p>`).join('') || '<p class="mute sm">Nothing LINKUP could read.</p>'}${names.length > show.length ? `<p class="mute sm">and ${names.length - show.length} more</p>` : ''}</div>
+  <p class="mute">LinkUp looked inside <b style="color:var(--ink);font-weight:500">${esc(fname)}</b> for a file called Connections.csv and didn't find one.</p>
+  <div style="margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--well);max-height:220px;overflow:auto"><p class="cap" style="margin-bottom:8px">What's inside (${names.length} file${names.length === 1 ? '' : 's'})</p>${show.map(n => `<p class="sm" style="padding:2px 0">${esc(n)}</p>`).join('') || '<p class="mute sm">Nothing LinkUp could read.</p>'}${names.length > show.length ? `<p class="mute sm">and ${names.length - show.length} more</p>` : ''}</div>
   ${basic ? `<p style="margin-top:16px;font-weight:500">This is LinkedIn's quick file</p>
   <p class="mute" style="margin-top:6px">LinkedIn sends two emails. The first file arrives within minutes and has your profile, but not your connections. The second, larger archive usually arrives within a day and includes <b style="color:var(--ink);font-weight:500">Connections.csv</b>. Import that one when it comes.</p>
   <p class="mute sm" style="margin-top:10px">Already have it? It's usually named something like "Complete_LinkedInDataExport".</p>` : `<p style="margin-top:16px;font-weight:500">Try this</p>

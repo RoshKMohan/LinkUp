@@ -1,9 +1,10 @@
-/* LINKUP: routing, rendering, events, capabilities */
+/* LinkUp: routing, rendering, events, capabilities */
 function go(h) { if (location.hash === h) route(); else location.hash = h; }
 function route() {
   const h = (location.hash || '').slice(1); const [v, a, b] = h.split('/');
   const map = { today: 'today', people: 'people', groups: 'groups', pipeline: 'pipeline', p: 'person', goal: 'goal', settings: 'settings', setup: 'setup', coffee: 'coffee', fill: 'fill', keep: 'keep' };
   S.view = map[v] || 'today'; if (['today', 'people', 'groups', 'pipeline'].includes(S.view)) S.backTo = S.view; S.arg = ''; try { S.arg = a ? decodeURIComponent(a) : ''; } catch (e) { S.arg = a || ''; } S.arg2 = b || '';
+  if (S.ov === 'menu') closeOv();
   if (!h && S.loaded && !S.all.length && !(S.cfg && S.cfg.setup)) { S.view = 'setup'; if (S.cfg && S.cfg.requested) S.arg = '5'; }
   render(true);
 }
@@ -20,22 +21,25 @@ function render(scroll) {
     const v = S.view, body = v === 'people' ? vPeople() : v === 'groups' ? vGroups() : v === 'pipeline' ? vPipeline() : v === 'person' ? vPerson(S.arg) : v === 'goal' ? vGoal() : v === 'settings' ? vSettings() : v === 'coffee' ? vCoffee(S.arg, S.arg2) : v === 'fill' ? vFill() : vToday();
     html = header() + body;
   }
-  const y = W.scrollY; app.innerHTML = html;
+  const y = W.scrollY; app.className = (S.loaded || !S.db) && ['setup', 'keep'].includes(S.view) ? '' : 'shell'; app.innerHTML = html;
   if (keep) { const el = D.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
   if (scroll) W.scrollTo(0, 0); else W.scrollTo(0, y);
-  D.title = { today: 'Today', people: 'People', groups: 'Groups', pipeline: 'Pipeline', person: (S.byId.get(S.arg) || {}).name || 'Person', goal: 'Your goal', settings: 'Settings', setup: 'Welcome', coffee: 'Coffee chat' }[S.view] + ' · LINKUP';
+  D.title = { today: 'Today', people: 'People', groups: 'Groups', pipeline: 'Pipeline', person: (S.byId.get(S.arg) || {}).name || 'Person', goal: 'Your goal', settings: 'Settings', setup: 'Welcome', coffee: 'Coffee chat' }[S.view] + ' · LinkUp';
 }
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
+  if (d.ftab) { S.ftab = d.ftab; S.snzOpen = null; render(); const b = $(`[data-ftab="${d.ftab}"]`); if (b) b.focus(); return; }
+  if (d.pf) { S.pf.f = d.pf; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; return; }
+  if (d.scrollto) { const el = D.getElementById(d.scrollto); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
   if (d.cf !== undefined) { const r = cres; cres = null; $('#overlay').innerHTML = ''; S.ov = null; if (r) r(d.cf === '1'); return; }
   if (d.close !== undefined || d.scrim !== undefined) { closeOv(); return; }
   if (d.conv) { const k = d.conv.lastIndexOf(':'); openConv(d.conv.slice(0, k), d.conv.slice(k + 1)); return; }
-  if (d.cvdone !== undefined) { convSync(); const a = S.conv && S.conv.actions[+d.cvdone]; if (a) { a.done = !a.done; rConvActs(); } return; }
+  if (d.cvdone !== undefined) { convSync(); const a = S.conv && S.conv.actions[+d.cvdone]; if (a) { a.done = !a.done; if (a.done) a.doneAt = Date.now(); else delete a.doneAt; rConvActs(); } return; }
   if (d.cvrm !== undefined) { convSync(); if (S.conv) { S.conv.actions.splice(+d.cvrm, 1); rConvActs(); } return; }
   if (d.mktarget) { const all = list(C().companies); if (!all.some(x => x.toLowerCase() === d.mktarget.toLowerCase())) saveCfg({ companies: [...all, d.mktarget].join(', ') }); toast(`${d.mktarget} is now a target company.`); return; }
   if (d.shortlist) { const x = S.byId.get(d.shortlist); if (x) { savePerson(x.id, { stage: 'Shortlist' }); toast(`${x.first || x.name} is on your shortlist.`); if (S.ov === 'pick') rPick(); } return; }
@@ -45,12 +49,12 @@ D.addEventListener('click', e => {
   if (d.more) { S.pf[d.more] += 40; render(); return; }
   if (d.co) { S.pf.q = d.co; S.pf.f = 'all'; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
   if (d.gopen) { e.preventDefault(); S.pf.f = 'g:' + d.gopen; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
-  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) a.done = true; })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '' }); toast(`Done with ${x.first || x.name} for now.`); return; }
+  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); let n = 0; logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) { a.done = true; a.doneAt = Date.now(); n++; } })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '', ...(n ? {} : { doneOn: today() }) }); toast(`Done with ${x.first || x.name} for now.`); return; }
   if (d.snooze) { S.snzOpen = S.snzOpen === d.snooze ? null : d.snooze; render(); return; }
   if (d.snz) { const i = d.snz.lastIndexOf('|'); snoozeTo(d.snz.slice(0, i), d.snz.slice(i + 1)); return; }
   if (d.nudge) { e.preventDefault(); go('#coffee/' + encodeURIComponent(d.nudge) + '/reach'); return; }
   if (d.stage !== undefined && d.id) { savePerson(d.id, { stage: d.stage }); return; }
-  if (d.adone) { const [id, i, j] = cut(d.adone, 2); const cur = S.people[id] || seed(id); const logs = JSON.parse(JSON.stringify(cur.logs || [])); const x = S.byId.get(id); const real = x.logs[+i]; const li = logs.findIndex(l => l.at === real.at); if (li >= 0 && logs[li].actions[+j]) { logs[li].actions[+j].done = true; savePerson(id, { logs }); toast('Nice. Marked done.'); } return; }
+  if (d.adone) { const [id, i, j] = cut(d.adone, 2); const cur = S.people[id] || seed(id); const logs = JSON.parse(JSON.stringify(cur.logs || [])); const x = S.byId.get(id); const real = x.logs[+i]; const li = logs.findIndex(l => l.at === real.at); if (li >= 0 && logs[li].actions[+j]) { logs[li].actions[+j].done = true; logs[li].actions[+j].doneAt = Date.now(); savePerson(id, { logs }); toast('Nice. Marked done.'); } return; }
   if (d.advice) { const [id, i] = cut(d.advice, 1); const cur = S.people[id] || seed(id); const adv = JSON.parse(JSON.stringify(cur.advice || [])); if (adv[+i]) { adv[+i].done = !adv[+i].done; savePerson(id, { advice: adv }); } return; }
   if (d.tog) { const [id, g] = cut(d.tog, 1); const x = S.byId.get(id); const gs = x.groups.includes(g) ? x.groups.filter(y => y !== g) : [...x.groups, g]; savePerson(id, { groups: gs }); return; }
   if (d.mkgroup) { const idea = GIDEAS[d.mkgroup]; if (!idea) { openNewGroup(d.mkgroup); return; } const c = C(), id = 'g' + Date.now().toString(36), who = S.all.filter(idea[1]).slice(0, 80);
@@ -80,6 +84,7 @@ D.addEventListener('click', e => {
   else if (a === 'saveres') saveRes();
   else if (a === 'reedit') { S.log.res = null; rLog(); }
   else if (a === 'ask') openAsk();
+  else if (a === 'menu') openMenu();
   else if (a === 'add') { closeOv(); openAdd(); }
   else if (a === 'addshot') $('#imgIn').click();
   else if (a === 'addtype') { S.add = { mode: 'form', f: {} }; rAdd(); }
@@ -106,7 +111,7 @@ D.addEventListener('click', e => {
   else if (a === 'recentclear') confirmBox('Clear what you found?', 'The summary and talking points go. Your game plan stays.', 'Clear', true).then(ok => { if (ok) savePerson(d.id, { recent: null }); });
   else if (a === 'thanks') writeThanks(d.id);
   else if (a === 'copydraft') { const ta = $('#draftTxt'); if (!ta) return; navigator.clipboard.writeText(ta.value).then(() => toast('Copied. Paste it into LinkedIn or email.'), () => { ta.select(); toast('Press Ctrl+C to copy.'); }); }
-  else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7) }); toast(`Marked as sent. LINKUP will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
+  else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7) }); toast(`Marked as sent. LinkUp will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
   else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; const was = (S.byId.get(d.id) || {}).name || '', now = (g('first').trim() + ' ' + g('last').trim()).trim();
     if (was && now && was.toLowerCase() !== now.toLowerCase()) S.all.forEach(y => { const p = S.people[y.id] || {}; const patch = {}; if ((p.from || '').toLowerCase() === was.toLowerCase()) patch.from = now; if (Array.isArray(p.logs) && p.logs.some(l => (l.mentions || []).some(m => String(m).toLowerCase() === was.toLowerCase()))) patch.logs = p.logs.map(l => ({ ...l, mentions: (l.mentions || []).map(m => String(m).toLowerCase() === was.toLowerCase() ? now : m) })); if (Object.keys(patch).length) savePerson(y.id, patch, true); });
     savePerson(d.id, { first: g('first').trim(), last: g('last').trim(), position: g('position').trim(), company: g('company').trim(), edited: true, url: fixUrl(g('url')) }); S.editP = null; toast('Details saved.'); render(); }
@@ -199,16 +204,16 @@ function wireDict(d) {
   d.onFinal(({ text }) => { const t = $('#lt'); if (t && text) { t.value += (t.value && !/\s$/.test(t.value) ? ' ' : '') + text; if (S.log) S.log.text = t.value; } const p = $('#lpart'); if (p) p.textContent = ''; });
   d.onState(({ state }) => { const was = S.listening; S.listening = state === 'listening'; if (was !== S.listening && S.ov === 'log' && S.log && !S.log.res && !S.log.busy) { if (S.log) S.log.text = ($('#lt') || {}).value || S.log.text; rLog(); } });
 }
-// The installed app gets its own icon; elsewhere we track whether LINKUP is installed so we can offer Install or Open.
+// The installed app gets its own icon; elsewhere we track whether LinkUp is installed so we can offer Install or Open.
 function iconPng() {
-  const c = D.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'); const k = 256 / 100;
-  g.fillStyle = '#0E0E10'; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 56) : g.rect(0, 0, 256, 256); g.fill();
-  g.save(); g.translate(28, 20); g.scale(k * .78, k * .78);
-  g.strokeStyle = '#F3F3F1'; g.lineWidth = 6; g.lineCap = 'round';
-  ['M50 79C50 70 49 62 50 54', 'M50 67C43 63 33 58 25 50', 'M50 61C58 57 67 51 75 43', 'M50 55C46 45 42 37 36 29', 'M50 55C54 45 58 36 63 25'].forEach(d => g.stroke(new Path2D(d)));
-  g.fillStyle = '#F3F3F1'; [[25, 50], [75, 43], [36, 28]].forEach(([x, y]) => { g.beginPath(); g.arc(x, y, 7.4, 0, 7); g.fill(); });
-  g.fillStyle = '#FF6A3D'; g.beginPath(); g.arc(63, 22, 9, 0, 7); g.fill();
-  g.beginPath(); g.arc(50, 86, 7.2, 0, 7); g.stroke(); g.restore();
+  const c = D.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d');
+  const bg = g.createLinearGradient(0, 0, 256, 256); bg.addColorStop(0, '#3D7BF6'); bg.addColorStop(1, '#1C45B5');
+  g.fillStyle = bg; g.beginPath(); g.roundRect ? g.roundRect(0, 0, 256, 256, 58) : g.rect(0, 0, 256, 256); g.fill();
+  g.save(); g.translate(26, 22); g.scale(2.04, 2.04);
+  g.strokeStyle = g.fillStyle = '#FFFFFF'; g.lineWidth = 4.6; g.lineCap = 'round';
+  TREE_STEMS.forEach(d => g.stroke(new Path2D(d)));
+  TREE_LEAVES.forEach(([tf, d]) => { const m = tf.match(/translate\(([\d.]+) ([\d.]+)\) rotate\((-?[\d.]+)\)/); g.save(); g.translate(+m[1], +m[2]); g.rotate(+m[3] * Math.PI / 180); g.fill(new Path2D(d)); g.restore(); });
+  g.restore();
   return c.toDataURL('image/png');
 }
 async function setupDesktop(d) {
@@ -217,11 +222,6 @@ async function setupDesktop(d) {
   if (!d.install) return;
   const read = async () => { try { const st = await d.install.state(); if (st !== S.deskState) { S.deskState = st; if (['settings', 'keep', 'today'].includes(S.view)) render(); } } catch (e) {} };
   await read(); W.addEventListener('focus', read); D.addEventListener('visibilitychange', () => { if (!D.hidden) read(); });
-}
-function wakeTrees() {
-  S.animOK = true;
-  D.querySelectorAll('.bz[data-pend]').forEach(z => { const t = D.createElement('div'); t.innerHTML = bonsai(parseFloat(z.style.width)); z.replaceWith(t.firstChild); });
-  D.querySelectorAll('[data-wpend]').forEach(z => { const t = D.createElement('span'); t.innerHTML = wordmark(); z.replaceWith(t.firstChild); });
 }
 // One-time move of data saved before private spaces existed (only the app's owner had any).
 // Runs only when this person's private space is confirmed empty from the server, never from cache.
@@ -249,9 +249,10 @@ async function migrate() {
   } catch (e) { unbusy(); toast("Couldn't finish moving your data. Reload to try again; nothing was lost."); }
 }
 function start() {
-  rebuild(); route();
-  // the light show starts once the page is on screen, so the first paint stays quick
-  setTimeout(() => (W.requestIdleCallback || (f => f()))(wakeTrees), 1600);
+  cssGuard(); rebuild(); route();
+  // Inter and the serif accent load the same way the page's own fonts do (copies from before 1.2 asked for Geist)
+  if (!D.querySelector('link[href*="family=Inter"]')) { const l = D.createElement('link'); l.rel = 'stylesheet'; l.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@1&display=swap'; D.head.appendChild(l); }
+  const fav = D.querySelector('link[rel="icon"]'); if (fav) fav.href = 'data:image/svg+xml,' + encodeURIComponent(MARK.replace('class="mark"', 'xmlns="http://www.w3.org/2000/svg" color="#245BD8"').replace(' aria-hidden="true"', ''));
   const tm = setTimeout(() => { if (!S.loaded) { S.loaded = true; render(); } }, 12000);
   Promise.all([use('db'), use('user')]).then(async ([db, user]) => {
     let uid = null; try { uid = user ? await user.id() : null; } catch (e) { uid = null; }

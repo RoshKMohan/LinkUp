@@ -1,4 +1,4 @@
-/* LINKUP: core helpers, data model, storage */
+/* LinkUp: core helpers, data model, storage */
 const W = window, D = document;
 const $ = (s, r = D) => r.querySelector(s), $$ = (s, r = D) => [...r.querySelectorAll(s)];
 const safeUrl = u => /^https?:\/\/[^\s"'<>]+$/i.test(String(u || '').trim()) ? String(u).trim() : '';
@@ -6,7 +6,7 @@ const fixUrl = u => { u = String(u || '').trim(); if (u && !/^[a-z]+:/i.test(u) 
 const TAP = (typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches) ? 'Tap' : 'Click';
 // split "id:a:b" from the end, so ids that contain ':' still work
 const cut = (s, n) => { const p = String(s).split(':'); return [p.slice(0, p.length - n).join(':'), ...p.slice(p.length - n)]; };
-// AI text: no em or en dashes in anything LINKUP writes for you
+// AI text: no em or en dashes in anything LinkUp writes for you
 const noDash = t => String(t == null ? '' : t).replace(/\s*[\u2014]\s*/g, ', ').replace(/\s+\u2013\s+/g, ', ').replace(/,\s*,/g, ',').trim();
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const pad = n => String(n).padStart(2, '0');
@@ -64,9 +64,15 @@ const P = {
   gear: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>', sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5 19 19M5 19l1.5-1.5M17.5 6.5 19 5"/>', moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
   upload: '<path d="M12 19V8M7 12.5l5-5 5 5M5 4h14"/>',
   bookmark: '<path d="M6.5 3.5h11v17l-5.5-4-5.5 4z"/>', phone: '<rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18h2"/>',
-  zip: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/>'
+  zip: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', pipe: '<rect x="4" y="4.5" width="4" height="10" rx="1.2"/><rect x="10" y="4.5" width="4" height="15" rx="1.2"/><rect x="16" y="4.5" width="4" height="7" rx="1.2"/>',
+  folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.3-4A7.5 7.5 0 1 1 20 11.5z"/>',
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', play: '<path d="M7 5.5v13l11-6.5z"/>'
 };
-const MARK = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g stroke="currentColor" stroke-width="6" stroke-linecap="round" fill="none"><path d="M50 79C50 70 49 62 50 54"/><path d="M50 67C43 63 33 58 25 50"/><path d="M50 61C58 57 67 51 75 43"/><path d="M50 55C46 45 42 37 36 29"/><path d="M50 55C54 45 58 36 63 25"/></g><g fill="currentColor"><circle cx="25" cy="50" r="7.4"/><circle cx="75" cy="43" r="7.4"/><circle cx="36" cy="28" r="7.4"/></g><circle cx="63" cy="22" r="9" fill="var(--acc)"/><circle cx="50" cy="86" r="7.2" fill="none" stroke="currentColor" stroke-width="6"/></svg>`;
+const MARK = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"><path d="M50 70V38"/><path d="M50 70C47 62 44 55 40 48"/><path d="M50 70C53 62 56 55 60 48"/><path d="M50 72C43 63 34 58 23 55"/><path d="M50 72C57 63 66 58 77 55"/><path d="M50 70C48 78 41 82 30 82"/><path d="M50 70C52 78 59 82 70 82"/></g><g fill="currentColor"><path transform="translate(50 36) rotate(0)" d="M0 0C11.5 -7.56 6.33 -21.06 0 -27C-6.33 -21.06 -11.5 -7.56 0 0Z"/><path transform="translate(41.5 39) rotate(-30)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(58.5 39) rotate(30)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(32 48) rotate(-62)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(68 48) rotate(62)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(22 55) rotate(-96)" d="M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"/><path transform="translate(78 55) rotate(96)" d="M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"/><path transform="translate(42 66) rotate(-118)" d="M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"/><path transform="translate(58 66) rotate(118)" d="M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"/></g></svg>`;
+// the growing tree: stems draw in, then the leaves open, one branch at a time
+const TREE_STEMS = ["M50 70V38", "M50 70C47 62 44 55 40 48", "M50 70C53 62 56 55 60 48", "M50 72C43 63 34 58 23 55", "M50 72C57 63 66 58 77 55", "M50 70C48 78 41 82 30 82", "M50 70C52 78 59 82 70 82"];
+const TREE_LEAVES = [["translate(50 36) rotate(0)", "M0 0C11.5 -7.56 6.33 -21.06 0 -27C-6.33 -21.06 -11.5 -7.56 0 0Z"], ["translate(41.5 39) rotate(-30)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(58.5 39) rotate(30)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(32 48) rotate(-62)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(68 48) rotate(62)", "M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"], ["translate(22 55) rotate(-96)", "M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"], ["translate(78 55) rotate(96)", "M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"], ["translate(42 66) rotate(-118)", "M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"], ["translate(58 66) rotate(118)", "M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"]];
 const TAGLINE = 'Grow your network, one branch at a time.';
 const ic = (n, cls = '') => `<svg class="i ${cls}" viewBox="0 0 24 24" aria-hidden="true">${P[n]}</svg>`;
 
@@ -170,7 +176,7 @@ function unbusy() { $('#toast').classList.remove('on'); }
 let cres = null;
 function confirmBox(title, body, ok, danger) {
   openOv(`<div class="sheet" role="alertdialog" aria-labelledby="cfh" style="max-width:480px"><h2 id="cfh" style="font-size:22px;font-weight:500;letter-spacing:-.02em">${esc(title)}</h2>${body ? `<p class="mute" style="margin-top:8px">${esc(body)}</p>` : ''}
-  <div class="row" style="justify-content:flex-end;margin-top:24px;gap:8px"><button class="btn" data-cf="0">Cancel</button><button class="btn ${danger ? 'line' : 'pri'}" data-cf="1">${esc(ok)}</button></div></div>`, 'confirm');
+  <div class="row" style="justify-content:flex-end;margin-top:24px;gap:8px"><button class="btn" data-cf="0">Cancel</button><button class="btn ${danger ? 'danger' : 'pri'}" data-cf="1">${esc(ok)}</button></div></div>`, 'confirm');
   setTimeout(() => { const b = $('[data-cf="0"]'); if (b) b.focus(); }, 30);
   return new Promise(r => cres = r);
 }

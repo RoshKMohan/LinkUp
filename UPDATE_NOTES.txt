@@ -1,1 +1,1 @@
-Fixes from a full QA pass: light mode saving, name matching, Today and Coming up, groups you can rename and delete, steadier AI features.
+A new look: a light, calm design with a sidebar, a clearer Today page with Due now, Upcoming and Completed, a new landing page, and a better phone layout. Your data and features are unchanged.

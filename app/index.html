@@ -3,30 +3,30 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>LINKUP</title>
-<meta name="claude:search" content="LINKUP: a free, open-source networking CRM. Import your LinkedIn connections, set a goal, see who to talk to today, log coffee chats by voice, track a referral pipeline, organize people into groups, and get coffee chat drafts and game plans from Claude.">
+<title>LinkUp</title>
+<meta name="claude:search" content="LinkUp: a free, open-source networking CRM. Import your LinkedIn connections, set a goal, see who to talk to today, log coffee chats by voice, track a referral pipeline, organize people into groups, and get coffee chat drafts and game plans from Claude.">
 <link rel="icon" href="mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400..700&family=Instrument+Serif:ital@1&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css" id="cssLocal">
-<script>try{var t=localStorage.getItem('linkup-theme');if(t)document.documentElement.dataset.theme=t;else if(matchMedia('(prefers-color-scheme: light)').matches)document.documentElement.dataset.theme='light'}catch(e){}</script>
+<script>try{var t=localStorage.getItem('linkup-theme');if(t==='dark'||t==='light')document.documentElement.dataset.theme=t}catch(e){}</script>
 </head>
 <body>
-<div id="app"><header class="top"><div class="in"><span class="brand"><img src="mark.svg" alt="" style="width:32px;height:32px"><span>LINKUP</span></span></div></header><main><p class="mute">Opening LINKUP…</p></main></div>
+<div id="app"><main><p class="mute" style="font:15px Inter,system-ui,sans-serif;color:#5A6880;padding:40px">Opening LinkUp…</p></main></div>
 <div id="overlay"></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <input type="file" id="fileIn" accept=".csv,.zip,text/csv,application/zip" hidden>
 <input type="file" id="bakIn" accept=".json,application/json" hidden>
 <input type="file" id="imgIn" accept="image/*" hidden>
 <script>
-/* LINKUP code loader.
+/* LinkUp code loader.
    Each copy runs the code built into it, unless its owner clicked Update to a newer version.
    That version comes from npm (package linkup-crm) through jsDelivr, and the browser checks every
    file against the fingerprint saved when they clicked Update (Subresource Integrity). If anything
-   is missing, changed or blocked, LINKUP falls back to the code built into this copy. */
+   is missing, changed or blocked, LinkUp falls back to the code built into this copy. */
 (function () {
-  var BUILT = '1.1.2', CDN = 'https://cdn.jsdelivr.net/npm/linkup-crm@', pin = null;
+  var BUILT = '1.2.0', CDN = 'https://cdn.jsdelivr.net/npm/linkup-crm@', pin = null;
   try { pin = JSON.parse(localStorage.getItem('linkup-code') || 'null'); } catch (e) {}
   var ver = function (v) { return typeof v === 'string' && /^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v); };
   var sri = function (h) { return typeof h === 'string' && /^sha384-[A-Za-z0-9+\/]{64}$/.test(h); };
