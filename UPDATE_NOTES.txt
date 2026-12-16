@@ -1,1 +1,1 @@
-A new look: a light, calm design with a sidebar, a clearer Today page with Due now, Upcoming and Completed, a new landing page, and a better phone layout. Your data and features are unchanged.
+Polish from a full design and UX review: clearer Today headlines and buttons, a calmer button style, better phone layouts, and friendlier empty screens.

@@ -189,7 +189,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.2.0', RELEASED = 'December 2026';
+const VERSION = '1.2.1', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
@@ -258,7 +258,7 @@ function openUpdate() {
   const st = (n, t) => `<div class="row" style="gap:14px;padding:14px 0;border-top:${n > 1 ? '1px solid var(--line)' : 'none'};align-items:flex-start"><span style="width:28px;height:28px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;background:var(--ink);color:var(--bg)">${n}</span><span style="padding-top:3px;flex:1">${t}</span></div>`;
   openOv(`<div class="sheet" role="dialog" aria-labelledby="uph" style="max-width:560px"><div class="sheeth"><h2 id="uph">Get the latest LinkUp</h2><button class="ib round" data-close aria-label="Close">${ic('x')}</button></div>
   <p class="mute">You're on LinkUp ${VERSION} (${RELEASED}). Most updates arrive with the Update button in Settings, no copying needed. A fresh copy is only for the rare bigger change. Moving takes about a minute and keeps everything.</p>
-  <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LinkUp.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm ink" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
+  <div style="margin-top:12px">${st(1, `<b style="font-weight:500">Back up this LinkUp.</b> It saves one file with all your people, notes, chats and groups.<br><button class="btn sm pri" style="margin-top:10px" data-act="backup">${ic('down')}Download backup</button>`)}
   ${st(2, `<b style="font-weight:500">Make a fresh copy.</b> Open <a href="${APP_URL}" target="_blank" rel="noopener">the LinkUp link</a>, click <b style="font-weight:500">⋯</b> next to "LinkUp" at the top left, then <b style="font-weight:500">Duplicate</b>.`)}
   ${st(3, `<b style="font-weight:500">Restore in the new copy.</b> On its first screen click <b style="font-weight:500">Restore a backup</b>, or go to Settings, then Restore from a backup, and pick the file.`)}</div>
   <p class="faint sm" style="margin-top:12px">Your old copy keeps working until you delete it.</p></div>`, 'update');
@@ -275,5 +275,5 @@ function zipHelp(fname) {
   <p class="mute" style="margin-top:6px">LinkedIn sends two emails. The first file arrives within minutes and has your profile, but not your connections. The second, larger archive usually arrives within a day and includes <b style="color:var(--ink);font-weight:500">Connections.csv</b>. Import that one when it comes.</p>
   <p class="mute sm" style="margin-top:10px">Already have it? It's usually named something like "Complete_LinkedInDataExport".</p>` : `<p style="margin-top:16px;font-weight:500">Try this</p>
   <p class="mute" style="margin-top:6px">LinkedIn sometimes splits a large archive into more than one zip. Check your email or downloads for a second file and import that one. Or unzip the archive, find <b style="color:var(--ink);font-weight:500">Connections.csv</b>, and import that file on its own.</p>`}
-  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-close>Close</button><button class="btn ink" data-act="import">Choose another file</button></div></div>`, 'ziphelp');
+  <div class="row" style="justify-content:flex-end;gap:8px;margin-top:18px"><button class="btn" data-close>Close</button><button class="btn pri" data-act="import">Choose another file</button></div></div>`, 'ziphelp');
 }

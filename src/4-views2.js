@@ -13,7 +13,7 @@ function vPerson(id) {
       <div class="row" style="gap:8px;flex-wrap:wrap"><label class="field grow">First name<input data-edit="first" value="${esc(x.first)}"></label><label class="field grow">Last name<input data-edit="last" value="${esc(x.last)}"></label></div>
       <div class="row" style="gap:8px;flex-wrap:wrap"><label class="field grow">Role<input data-edit="position" value="${esc(x.position || '')}" placeholder="Product Manager"></label><label class="field grow">Company<input data-edit="company" value="${esc(x.company || '')}" placeholder="Microsoft"></label></div>
       <label class="field">LinkedIn profile link<input data-edit="url" value="${esc(x.url || '')}" placeholder="https://www.linkedin.com/in/..."></label>
-      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm ink" data-act="saveedit" data-id="${esc(x.id)}">Save</button><button class="btn sm" data-act="editp" data-id="">Cancel</button><button class="sm" style="margin-left:auto;color:var(--mute);text-decoration:underline;text-underline-offset:4px" data-act="delp" data-id="${esc(x.id)}">Delete ${esc(x.first || 'this person')}</button></div></div>` : `<div style="min-width:0"><div><h1 class="h2" style="display:inline;overflow-wrap:anywhere">${esc(x.name)}</h1><button class="ib" style="display:inline-grid;vertical-align:middle;margin:-6px 0 0 10px" data-act="editp" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}'s details" title="Edit details">${ic('edit')}</button></div><p class="mute" style="margin-top:4px;font-size:17px">${roleLine(x) ? esc(roleLine(x)) : `<button class="mute" style="text-decoration:underline;text-underline-offset:4px" data-act="editp" data-id="${esc(x.id)}">Add their role and company</button>`}</p>
+      <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm pri" data-act="saveedit" data-id="${esc(x.id)}">Save</button><button class="btn sm" data-act="editp" data-id="">Cancel</button><button class="sm" style="margin-left:auto;color:var(--mute);text-decoration:underline;text-underline-offset:4px" data-act="delp" data-id="${esc(x.id)}">Delete ${esc(x.first || 'this person')}</button></div></div>` : `<div style="min-width:0"><div><h1 class="h2" style="display:inline;overflow-wrap:anywhere">${esc(x.name)}</h1><button class="ib" style="display:inline-grid;vertical-align:middle;margin:-6px 0 0 10px" data-act="editp" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}'s details" title="Edit details">${ic('edit')}</button></div><p class="mute" style="margin-top:4px;font-size:17px">${roleLine(x) ? esc(roleLine(x)) : `<button class="mute" style="text-decoration:underline;text-underline-offset:4px" data-act="editp" data-id="${esc(x.id)}">Add their role and company</button>`}</p>
     <div class="row" style="gap:12px;margin-top:10px;flex-wrap:wrap">${bars(x.warm)}<span class="mute sm">${WORDS[x.warm]}</span><span class="mute sm">Last talked ${esc(ago(x.lc).toLowerCase())}</span>${x.connected ? `<span class="mute sm">Connected ${esc(conWhen(x.connected))}</span>` : ''}${safeUrl(x.url) ? `<a class="sm mute" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">LinkedIn ${ic('out')}</a>` : ''}</div></div>`}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap">${x.stage ? '' : `<button class="btn" data-shortlist="${esc(x.id)}">${ic('plus')}Shortlist</button>`}<a class="btn" href="#coffee/${esc(x.id)}/${x.stage === 'Chat booked' ? 'prep' : 'reach'}">${x.stage === 'Chat booked' ? 'Coffee chat game plan' : 'Reach out'}</a><button class="btn pri" data-act="logp" data-id="${esc(x.id)}">${ic('mic')}Log a chat</button></div>
   </div>
@@ -52,7 +52,7 @@ function vGoal() {
   const fit = S.all.filter(x => x.fit), atCo = fit.filter(x => x.why.some(w => /company/.test(w))).length;
   const ways = S.all.filter(x => x.warm >= 3 && x.logs.length).sort((a, b) => b.warm - a.warm).slice(0, 3);
   const coRow = (n, isDream) => `<div class="row" style="padding:12px 0;border-top:1px solid var(--line)"><span class="av s" style="border-radius:10px;background:var(${TINTS[hash(n) % 5]});font-weight:600">${esc(n[0])}</span><span class="grow" style="font-size:16px;font-weight:500">${esc(n)}</span><span class="mute nowrap"><span class="hide-s">You know </span><b style="color:var(--ink);font-weight:500">${cnt(n)}</b></span>
-    <button class="pill" data-dream="${esc(n)}" aria-pressed="${isDream}">${isDream ? 'Dream' : 'Make dream'}</button><button class="ib round" data-rmco="${esc(n)}" aria-label="Remove ${esc(n)}">${ic('x')}</button></div>`;
+    <button class="pill nowrap" data-dream="${esc(n)}" aria-pressed="${isDream}">${isDream ? 'Dream' : 'Make dream'}</button><button class="ib round" data-rmco="${esc(n)}" aria-label="Remove ${esc(n)}">${ic('x')}</button></div>`;
   return `<main>
   <p class="eyebrow">Your goal</p>
   <h1 class="goalsent" style="margin-top:14px;max-width:1000px">I'm going after <input id="gGoal" value="${esc(c.goal)}" placeholder="product management" size="${Math.max(12, c.goal.length)}" aria-label="Role you want"> roles${all.length ? ` at <span style="text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:10px;text-decoration-thickness:1.5px">${plural(all.length, 'company', 'companies')}</span>` : ''}${c.where ? `, open to ${esc(c.where)}` : ''}.</h1>
@@ -77,7 +77,7 @@ function vGoal() {
       </section>
     </div>
     <aside class="colSide">
-      <div class="card pad"><p class="mute">This goal finds</p><p style="font-size:84px;font-weight:300;letter-spacing:-.05em;line-height:1;margin-top:8px">${num(fit.length)}</p><p style="font-size:17px;margin-top:8px">${fit.length === 1 ? 'person' : 'people'} in your network<br><span class="mute">out of ${num(S.all.length)}</span></p>
+      <div class="card pad"><p class="mute">This goal finds</p><p style="font-size:60px;font-weight:650;letter-spacing:-.05em;line-height:1;margin-top:8px">${num(fit.length)}</p><p style="font-size:17px;margin-top:8px">${fit.length === 1 ? 'person' : 'people'} in your network<br><span class="mute">out of ${num(S.all.length)}</span></p>
         <div class="row" style="gap:3px;height:8px;margin:22px 0 14px" aria-hidden="true"><span style="flex:${atCo || .01};height:8px;border-radius:4px;background:var(--ink)"></span><span style="flex:${(fit.length - atCo) || .01};height:8px;border-radius:4px;background:var(--mute)"></span><span style="flex:${Math.max(S.all.length - fit.length, .01)};height:8px;border-radius:4px;background:var(--track)"></span></div>
         <div class="row" style="gap:10px;padding:6px 0"><span style="width:8px;height:8px;border-radius:50%;background:var(--ink)"></span><span class="grow">At a target company</span><b style="font-weight:500">${atCo}</b></div>
         <div class="row" style="gap:10px;padding:6px 0"><span style="width:8px;height:8px;border-radius:50%;background:var(--mute)"></span><span class="grow">Right role, elsewhere</span><b style="font-weight:500">${fit.length - atCo}</b></div>
@@ -91,7 +91,7 @@ function vGoal() {
 function vSettings() {
   const c = C(), light = D.documentElement.dataset.theme !== 'dark';
   const row = (icon, t, s, right, top = true) => `<div class="row srow" style="gap:16px;padding:18px 0;border-top:${top ? '1px solid var(--line)' : 'none'}"><span class="ib" aria-hidden="true">${ic(icon)}</span><span class="grow"><span style="display:block;font-weight:500">${t}</span><span class="mute">${s}</span></span><span class="row act" style="gap:8px">${right}</span></div>`;
-  return `<main style="max-width:900px">
+  return `<main class="slim">
   <div class="hero"><div class="ht"><h1 class="h1">Settings</h1><p class="sub">Your setup and your data, in one place.</p></div></div>
   <h2 class="cap" style="margin:8px 0 12px">Your setup</h2>
   <section class="card" style="padding:8px 24px">
@@ -126,9 +126,9 @@ function vSetup(step) {
   if (step === 2) { const st = ['Me', 'Settings & Privacy', 'Data privacy', 'Download your data', 'Download larger data archive', 'Request archive']; return `<div class="setup">${bar(2)}<div class="body" style="text-align:center;align-items:center">
     <p class="mute">First, ask LinkedIn for your connections</p><h1 class="h2" style="font-size:56px;margin-top:12px">Six clicks on LinkedIn.</h1>
     <div class="steps" style="margin-top:56px">${st.map((s, i) => `<span class="row rv" style="gap:8px;animation-delay:${(.1 + i * .08).toFixed(2)}s"><span class="stack" style="align-items:center;gap:10px"><span class="stepb" style="${i === st.length - 1 ? 'background:var(--acc);color:var(--accInk);box-shadow:none' : ''}">${s}</span><span class="small faint">${i + 1}</span></span>${i < st.length - 1 ? '<span class="faint" style="margin-bottom:24px">→</span>' : ''}</span>`).join('')}</div>
-    <a class="btn ink lg" style="margin-top:48px" href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Open LinkedIn settings ${ic('out')}</a>
+    <a class="btn pri lg" style="margin-top:48px" href="https://www.linkedin.com/mypreferences/d/download-my-data" target="_blank" rel="noopener">Open LinkedIn settings ${ic('out')}</a>
     <p class="mute row" style="gap:10px;margin-top:20px"><span class="ib round">${ic('mail')}</span>LinkedIn emails you twice. The first file comes fast but has no connections. Wait for the second email, usually within a day.</p>
-    <div class="row" style="gap:10px;margin-top:40px;flex-wrap:wrap;justify-content:center"><a class="btn pri" href="#setup/3" data-act="requested">I requested it →</a><a class="btn" href="#setup/5">I already have the file</a></div>
+    <div class="row" style="gap:10px;margin-top:40px;flex-wrap:wrap;justify-content:center"><a class="btn" href="#setup/3" data-act="requested">I requested it →</a><a class="btn" href="#setup/5">I already have the file</a></div>
     <button class="faint" style="margin-top:18px;text-decoration:underline;text-underline-offset:5px" data-act="log">No LinkedIn file? Start by talking instead</button></div></div>`; }
   if (step === 3) { const picks = ['Microsoft', 'NVIDIA', 'Google', 'Salesforce', 'Apple', 'Amazon', 'Meta', 'Stripe']; const have = list(c.companies).map(s => s.toLowerCase());
     const inNet = S.all.length > 0 && !c.sample && c.imported;
@@ -143,7 +143,7 @@ function vSetup(step) {
       <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="log"><span class="listen" style="width:64px;height:64px">${ic(S.dict ? 'mic' : 'edit')}</span><span style="font-size:18px;font-weight:500">${S.dict ? 'Say it' : 'Tell LinkUp'}</span><span class="mute">"Coffee with Marcus Bell, PM at Microsoft..."</span></button>
       <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="add"><span class="ib round" style="width:64px;height:64px">${ic('image')}</span><span style="font-size:18px;font-weight:500">${TOUCH ? 'Add a screenshot' : 'Drop a screenshot'}</span><span class="mute">Of their LinkedIn profile</span></button></div>
     ${S.all.filter(x => x.src !== 'li').slice(0, 3).map(x => `<div class="row" style="margin-top:14px;width:680px;max-width:100%;padding:12px 16px;border-radius:16px;background:var(--well);text-align:left">${av(x, 'xs')}<span class="grow"><b style="font-weight:500">${esc(x.name)}</b> <span class="mute">${esc(roleLine(x))}</span></span>${x.fit ? '<span class="sm" style="font-weight:500">Fits your goal</span>' : ''}</div>`).join('')}
-    <div class="row" style="justify-content:space-between;margin-top:48px;width:100%;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${ic('mail')}Your full network joins when LinkedIn's email arrives.</span><a class="btn ink" href="${c.kept ? '#today' : '#keep'}" data-act="finishsetup">Go to Today →</a></div></div></div>`;
+    <div class="row" style="justify-content:space-between;margin-top:48px;width:100%;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${ic('mail')}Your full network joins when LinkedIn's email arrives.</span><a class="btn pri" href="${c.kept ? '#today' : '#keep'}" data-act="finishsetup">Go to Today →</a></div></div></div>`;
   return `<div class="setup">${bar(5)}<div class="body" style="text-align:center;align-items:center">${S.importing ? `${bonsai(200)}<h1 class="h2" style="margin-top:24px">Mapping your network…</h1><p class="mute" style="margin-top:10px">${num(S.importing.total)} connections</p>` : `
     <p class="acc">${S.all.length || c.requested ? "Welcome back. LinkedIn's email has arrived?" : "LinkedIn's email has arrived?"}</p><h1 class="h2" style="font-size:56px;margin-top:12px">Drop your file here.</h1>
     <button class="drop" data-act="import" style="width:640px;max-width:100%;margin-top:40px;min-height:290px"><span class="ib" style="width:72px;height:88px;border-radius:12px;position:relative">${ic('zip')}<span class="pill acc" style="position:absolute;bottom:10px">ZIP</span></span><span style="font-size:18px;font-weight:500;margin-top:18px">Drop it, or <span class="acc">choose a file</span></span><span class="mute">The zip from LinkedIn works. No need to unzip.</span></button>
@@ -176,7 +176,7 @@ function landing() {
   <section class="splash"><div class="intro">
     <h1>Never forget <em>why you met.</em></h1>
     <p>Turn your LinkedIn connections into a network you actually keep in touch with. Free, private, and powered by your own Claude.</p>
-    <div class="launch">${own}<button class="btn lg" data-act="sample">${ic('play')}Try the demo</button></div>
+    <div class="launch">${own}<button class="btn lg" data-act="sample">Try the demo</button></div>
     <div class="trust">${ic('lock')}<span class="nowrap">Private to your Claude account</span> · <span class="nowrap">Free, no paywall</span> · <span class="nowrap">Open source</span></div>
     ${S.viewOnly ? '' : `<button class="restore" data-act="restore">Moving from an older LinkUp? Restore a backup</button>`}
   </div>${landPreview()}</section>
@@ -191,13 +191,16 @@ function landing() {
 /* ---------- Fill in who matters (LinkedIn files without jobs) ---------- */
 S.fillSkip = new Set(); S.filled = 0; S.fq = ''; S.fshow = 12;
 function vFill() {
+  if (!noCo().length && !S.filled) return `<main class="slim"><a href="#today" class="row mute" style="gap:6px;text-decoration:none">${ic('left')}Today</a>
+  <h1 class="h2" style="margin-top:26px">Everyone has a job filled in.<br><span class="soft">Nothing to do here.</span></h1>
+  <p class="lede">When a LinkedIn file leaves out companies and titles, this is where you add them for the people who matter.</p><a class="btn pri" style="margin-top:24px" href="#today">Back to Today</a></main>`;
   const all = noCo().filter(x => !S.fillSkip.has(x.id)).sort((a, b) => String(b.connected || '').localeCompare(String(a.connected || '')));
   const q = S.fq.trim().toLowerCase(), rows = (q ? all.filter(x => x.name.toLowerCase().includes(q)) : all).slice(0, S.fshow);
   const total = noCo().length + S.filled, pct = total ? Math.round(S.filled / total * 100) : 0;
-  return `<main style="max-width:980px">
+  return `<main class="slim">
   <a href="#today" class="row mute" style="gap:6px;text-decoration:none">${ic('left')}Today</a>
   <p class="eyebrow" style="margin-top:26px">Fill in who matters</p>
-  <h1 class="h2" style="margin-top:10px">${noCo().length > S.all.length / 2 ? "LinkedIn left out everyone's job." : (noCo().length === 1 ? 'One person is missing a job.' : num(noCo().length) + ' people are missing a job.')}<br><span class="soft">Add it for the people who matter.</span></h1>
+  <h1 class="h2" style="margin-top:10px">${!noCo().length ? 'Everyone has a job filled in.<br><span class="soft">Nothing to do here.</span>' : (noCo().length > S.all.length / 2 ? "LinkedIn left out everyone's job." : (noCo().length === 1 ? 'One person is missing a job.' : num(noCo().length) + ' people are missing a job.')) + '<br><span class="soft">Add it for the people who matter.</span>'}</h1>
   <p class="lede" style="margin-top:16px;max-width:640px">Your newest connections are first. Type where they work, press Enter, and LinkUp moves to the next person. Skip anyone who doesn't matter for your goal.</p>
   <div class="row" style="gap:14px;margin-top:28px;flex-wrap:wrap"><div class="grow" style="min-width:200px"><div style="height:6px;border-radius:3px;background:var(--track);overflow:hidden"><div style="height:6px;width:${pct}%;background:var(--ink);border-radius:3px"></div></div></div><span class="mute">${S.filled ? `${plural(S.filled, 'person', 'people')} filled in. ` : ''}${plural(noCo().length, 'person', 'people')} to go</span></div>
   <label class="search" style="margin-top:22px">${ic('search', 'faint')}<span class="sr">Find someone</span><input id="fq" value="${esc(S.fq)}" placeholder="Or find someone by name" autocomplete="off"></label>
@@ -231,7 +234,7 @@ function keepBody(compact) {
   const find = `<p class="mute sm" style="margin-top:14px">${installed ? 'Installed.' : 'Already installed?'} ${MAC ? 'Press <b style="font-weight:500">Cmd + Space</b> and type LinkUp to open it. To keep it handy, right-click its icon in the Dock, then Options, then <b style="font-weight:500">Keep in Dock</b>.' : 'Click <b style="font-weight:500">Start</b> and type LinkUp to open it. To keep it handy, right-click its icon on the taskbar and choose <b style="font-weight:500">Pin to taskbar</b>.'}</p>`;
   const desk = `<section class="card pad keepcard" aria-label="Desktop app"><div class="row" style="gap:10px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('desk')}</span><h2 class="h3 grow">Install it as a desktop app</h2>${PHONE ? '' : '<span class="pill">Recommended</span>'}</div>
     <p class="mute" style="margin-top:8px">LinkUp opens in its own window with its own icon, like any other app. Needs the Claude desktop app for Mac or Windows.</p>
-    ${installed ? `<button class="btn ink" style="margin-top:16px" data-act="install">Open the LinkUp app</button>`
+    ${installed ? `<button class="btn pri" style="margin-top:16px" data-act="install">Open the LinkUp app</button>`
       : canInstall ? `<button class="btn pri lg" style="margin-top:16px" data-act="install">${ic('down')}Install LinkUp</button>`
       : `${step(1, 'Open the <b style="font-weight:500">Claude desktop app</b> for Mac or Windows.')}${step(2, 'Open LinkUp from <b style="font-weight:500">Artifacts</b> in the sidebar.')}${step(3, 'Come back to this screen there and click <b style="font-weight:500">Install LinkUp</b>.')}`}${PHONE ? '' : find}</section>`;
   const mark = `<section class="card pad keepcard" aria-label="Bookmark"><div class="row" style="gap:10px"><span class="ib" aria-hidden="true">${ic('bookmark')}</span><h2 class="h3">Or bookmark it</h2></div>
@@ -248,7 +251,7 @@ function vKeep() {
   <div class="body" style="max-width:1040px"><p class="mute">Last step</p><h1 class="h2" style="font-size:clamp(36px,5vw,56px);margin-top:12px">Keep LinkUp one click away.</h1>
   <p class="lede" style="margin-top:14px;max-width:620px">LinkUp lives at one link. Install it or save it now, so tomorrow you're not hunting for it.</p>
   <div style="margin-top:34px">${keepBody(false)}</div>
-  <div class="row" style="justify-content:flex-end;margin-top:30px"><a class="btn ${S.deskState === 'available' ? 'ink' : 'pri'}" href="${esc(next)}" data-act="kept">Continue to LinkUp →</a></div></div></div>`;
+  <div class="row" style="justify-content:flex-end;margin-top:30px"><a class="btn ${S.deskState === 'available' ? '' : 'pri'}" href="${esc(next)}" data-act="kept">Continue to LinkUp →</a></div></div></div>`;
 }
 
 /* ---------- About: a short bio built from your chats ---------- */
@@ -260,7 +263,7 @@ function aboutCard(x) {
   if (S.editAbout === x.id) return `<section class="card pad" aria-label="About ${first}"><div class="row" style="justify-content:space-between"><h2 class="h3">About ${first}</h2></div>
     <div class="stack" style="gap:12px;margin-top:14px">${ABOUT_KEYS.map(k => `<label class="field">${ABOUT_LABELS[k]}<textarea class="note" data-about="${k}" style="min-height:44px" placeholder="${{ from: 'Grew up in Chicago, now in Seattle', education: 'Georgia Tech, BS Industrial Engineering', career: 'Consulting at Deloitte, then product at Salesforce', interests: 'Marathons, sci-fi books', personal: 'Just moved, has a new puppy' }[k]}">${esc(a[k] || '')}</textarea></label>`).join('')}
       <label class="field">Notes<textarea class="note" data-about="notes" style="min-height:70px" placeholder="Anything else worth remembering">${esc(a.notes || notes)}</textarea></label></div>
-    <div class="row" style="gap:8px;margin-top:16px"><button class="btn sm ink" data-act="saveabout" data-id="${esc(x.id)}">Save</button><button class="btn sm" data-act="editabout" data-id="">Cancel</button></div></section>`;
+    <div class="row" style="gap:8px;margin-top:16px"><button class="btn sm pri" data-act="saveabout" data-id="${esc(x.id)}">Save</button><button class="btn sm" data-act="editabout" data-id="">Cancel</button></div></section>`;
   return `<section class="card pad" aria-label="About ${first}"><div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><h2 class="h3">About ${first}</h2>
     <span class="row" style="gap:6px">${raw && S.sample ? `<button class="btn sm" data-act="aboutai" data-id="${esc(x.id)}" ${S.aboutBusy ? 'disabled' : ''}>${S.aboutBusy === x.id ? 'Reading your chats…' : has ? 'Update from chats' : 'Fill in from chats'}</button>` : ''}<button class="btn sm" data-act="editabout" data-id="${esc(x.id)}">${ic('edit')}Edit</button></span></div>
     ${has ? `<div style="margin-top:10px">${ABOUT_KEYS.filter(k => a[k]).map((k, i) => `<div class="row abrow" style="border-top:${i ? '1px solid var(--line)' : 'none'}"><span class="mute sm" style="width:96px;flex:none;padding-top:2px">${ABOUT_LABELS[k]}</span><span class="grow" style="text-wrap:pretty">${esc(a[k])}</span></div>`).join('')}
@@ -297,7 +300,7 @@ function openConv(pid, at) {
     <div><p class="field" style="margin-bottom:6px">Next steps from this chat</p><div id="cvActs"></div><button class="btn sm" style="margin-top:8px" data-act="cvadd">${ic('plus')}Add a step</button></div>
     ${ments ? `<div><p class="field" style="margin-bottom:6px">People mentioned</p><div class="row" style="gap:6px;flex-wrap:wrap">${ments}</div></div>` : ''}
   </div>
-  <div class="row" style="gap:8px;margin-top:20px;flex-wrap:wrap;align-items:center"><button class="sm" style="color:var(--mute);text-decoration:underline;text-underline-offset:4px" data-act="cvdel">Delete this conversation</button><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn ink" data-act="cvsave">Save</button></div></div>`, 'conv');
+  <div class="row" style="gap:8px;margin-top:20px;flex-wrap:wrap;align-items:center"><button class="sm" style="color:var(--mute);text-decoration:underline;text-underline-offset:4px" data-act="cvdel">Delete this conversation</button><span class="grow"></span><button class="btn" data-close>Cancel</button><button class="btn pri" data-act="cvsave">Save</button></div></div>`, 'conv');
   rConvActs();
 }
 function rConvActs() {

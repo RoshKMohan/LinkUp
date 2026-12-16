@@ -1,7 +1,7 @@
 /* LinkUp: page views */
 /* the growing tree: shown while LinkUp maps a network or reads a note */
 function bonsai(px) {
-  return `<div class="sprout" style="width:${px}px;height:${px}px" role="img" aria-label="A tree growing, one branch at a time"><svg viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round">${TREE_STEMS.map((d, i) => `<path class="sst" pathLength="1" d="${d}" style="animation-delay:${(i * .09).toFixed(2)}s"/>`).join('')}</g><g fill="currentColor">${TREE_LEAVES.map(([tf, d], i) => `<g transform="${tf}"><path class="slf" d="${d}" style="animation-delay:${(.5 + i * .07).toFixed(2)}s"/></g>`).join('')}</g></svg></div>`;
+  return `<div class="sprout" style="width:${px}px;height:${px}px" role="img" aria-label="A tree growing, one branch at a time"><svg viewBox="0 0 100 100" aria-hidden="true"><g opacity=".14"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round">${TREE_STEMS.map(d => `<path d="${d}"/>`).join('')}</g><g fill="currentColor">${TREE_LEAVES.map(([tf, d]) => `<path transform="${tf}" d="${d}"/>`).join('')}</g></g><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round">${TREE_STEMS.map((d, i) => `<path class="sst" pathLength="1" d="${d}" style="animation-delay:${(i * .09).toFixed(2)}s"/>`).join('')}</g><g fill="currentColor">${TREE_LEAVES.map(([tf, d], i) => `<g transform="${tf}"><path class="slf" d="${d}" style="animation-delay:${(.18 + i * .07).toFixed(2)}s"/></g>`).join('')}</g></svg></div>`;
 }
 const GCOL = ['#3B6FE0', '#EE8F4A', '#2E9F78', '#8A6BDB', '#E0566B', '#2A97BF'];
 const gcol = gid => { const i = C().groups.findIndex(g => g.id === gid); return GCOL[(i < 0 ? 0 : i) % GCOL.length]; };
@@ -46,6 +46,7 @@ function vToday() {
   if (!A.length) return emptyNet();
   const zz = x => x.snz && x.snz > t;
   const due = A.filter(x => x.next && x.next <= addDays(t, 2) && !zz(x)).sort((a, b) => a.next < b.next ? -1 : a.next > b.next ? 1 : b.score - a.score).slice(0, 5);
+  const nowN = due.filter(x => x.next <= t).length;
   const later = A.filter(x => x.next && ((x.next > addDays(t, 2) && x.next <= addDays(t, 9)) || zz(x))).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 6);
   const wk = (() => { const d = toD(t); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(mon); })();
   const chats = A.reduce((n, x) => n + x.logs.filter(l => l.date >= wk).length, 0), goalN = c.weekly || 5;
@@ -55,7 +56,9 @@ function vToday() {
   const inMotion = stages.reduce((n, s) => n + s.n, 0), smax = Math.max(1, ...stages.map(s => s.n));
   const recon = A.filter(x => x.fit && !x.logs.length).sort((a, b) => b.score - a.score).slice(0, 3);
   const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : x.logs.length ? 'Stay in touch · last chat ' + ago(x.lc).toLowerCase() : 'Time to follow up');
-  const action = x => x.stage === 'Chat booked' ? ['Prep', `#coffee/${x.id}/prep`] : ['Draft message', `#coffee/${x.id}/reach`];
+  // steps that mean writing to them get a draft; steps you do on your own (rewrite your resume) get Mark done
+  const MSG = /\b(send|sent|email|e-mail|message|text|thank|ask|follow[ -]?up|intro|introduc|reply|respond|nudge|check (back|in)|reach out|ping|congrat|share|invite|schedule|book|call|connect|remind|update|say hi)/i;
+  const action = x => x.stage === 'Chat booked' || /^\s*prep/i.test((x.open[0] || {}).text || '') ? ['Prep', `#coffee/${x.id}/prep`] : x.open[0] && x.open[0].text && !MSG.test(x.open[0].text) && !new RegExp('\\b' + (x.first || '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(x.open[0].text) ? null : ['Draft message', `#coffee/${x.id}/reach`];
   const start0 = !due.length && !inMotion;
   const firsts = recon.length ? recon : A.filter(x => x.fit && !x.stage).sort((a, b) => b.score - a.score).slice(0, 3);
   const start = start0 || (!due.length && inMotion < 3 && firsts.length > 0);
@@ -72,17 +75,17 @@ function vToday() {
     ['mic', 'Log a chat with someone you met recently', 'LinkUp pulls out next steps and remembers why you met.', '<button class="btn sm" data-act="log">Log a chat</button>']
   ].filter(Boolean);
   const pill = x => { const late = x.next < t, owed = x.open.some(a => a.due && a.due < t), w = when(x.next); return late && owed ? '<span class="fpill late">Overdue</span>' : late ? '<span class="fpill">Check in</span>' : w === 'Today' ? '<span class="fpill now">Today</span>' : `<span class="fpill">${esc(w)}</span>`; };
-  const frow = (x, i) => { const [al, ah] = action(x); return `<div class="frow ${S.snzOpen ? '' : 'rv'} ${S.snzOpen === x.id ? 'snzon' : ''}" style="animation-delay:${(.08 + i * .06).toFixed(2)}s">
+  const frow = (x, i) => { const act = action(x); return `<div class="frow ${S.snzOpen ? '' : 'rv'} ${S.snzOpen === x.id ? 'snzon' : ''}" style="animation-delay:${(.08 + i * .06).toFixed(2)}s">
     <a class="fav" href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
     <div class="fmain"><div class="fhead"><span class="stack" style="min-width:0"><a class="fname" href="#p/${esc(x.id)}">${esc(x.name)}</a><span class="mute sm ellip">${esc(roleLine(x))}</span></span>${pill(x)}</div>
-    <div class="fstep"><span class="ftext">${esc(reason(x))}</span><span class="fact"><a class="btn sm ${i === 0 ? 'pri' : ''}" href="${ah}">${al}</a><span class="snzwrap"><button class="ib sm" data-snooze="${esc(x.id)}" aria-label="Snooze ${esc(x.name)}" title="Snooze" aria-expanded="${S.snzOpen === x.id}">${ic('snooze')}</button>${S.snzOpen === x.id ? snzMenu(x) : ''}</span><button class="ib sm" data-done="${esc(x.id)}" aria-label="Mark done: ${esc(x.name)}" title="Done">${ic('check')}</button></span></div></div></div>`; };
+    <div class="fstep"><span class="ftext">${esc(reason(x))}</span><span class="fact">${act ? `<a class="btn sm ${i === 0 ? 'pri' : ''}" href="${act[1]}">${act[0]}</a>` : `<button class="btn sm ${i === 0 ? 'pri' : ''}" data-done="${esc(x.id)}">${ic('check')}Mark done</button>`}<span class="snzwrap"><button class="ib sm" data-snooze="${esc(x.id)}" aria-label="Snooze ${esc(x.name)}" title="Snooze" aria-expanded="${S.snzOpen === x.id}">${ic('snooze')}</button>${S.snzOpen === x.id ? snzMenu(x) : ''}</span>${act ? `<button class="ib sm" data-done="${esc(x.id)}" aria-label="Mark done: ${esc(x.name)}" title="Done">${ic('check')}</button>` : `<a class="ib sm" href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}" title="Open">${ic('right')}</a>`}</span></div></div></div>`; };
   const startRow = (x, i) => `<div class="frow rv" style="animation-delay:${(.08 + i * .06).toFixed(2)}s"><a class="fav" href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
     <div class="fmain"><div class="fhead"><span class="stack" style="min-width:0"><a class="fname" href="#p/${esc(x.id)}">${esc(x.name)}</a><span class="mute sm ellip">${esc(roleLine(x))}</span></span></div>
     <div class="fstep"><span class="ftext">${x.why.length ? esc(x.why.join(' · ')) : 'Fits your goal'}</span><span class="fact"><a class="btn sm ${i === 0 ? 'pri' : ''}" href="#coffee/${esc(x.id)}/reach">Reach out</a><button class="ib sm" data-shortlist="${esc(x.id)}" aria-label="Add ${esc(x.name)} to your shortlist" title="Add to shortlist">${ic('plus')}</button></span></div></div></div>`;
   const later_ = x => `<a class="later" href="#p/${esc(x.id)}">${av(x, 's')}<span class="t"><span style="font-weight:500">${esc(reason(x))}</span> <span class="mute">${esc(x.name)}</span></span><span class="mute nowrap">${zz(x) ? '<span class="zzz" title="Snoozed">zzz</span> ' : ''}${esc(when(x.next))}</span></a>`;
   const comingUp = later.length ? `<h3 class="subh">Coming up</h3>${later.map(later_).join('')}` : '';
-  const ftabs = [['due', 'Due now', due.length], ['up', 'Upcoming', later.length], ['done', 'Completed', doneL.length]];
-  const headline = due.length ? `${due.length === 1 ? '1 person needs' : due.length + ' people need'} you today` : start ? (!start0 ? `You're caught up. <span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in. <span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up. <span class="soft">Here's where to start.</span>`) : `You're caught up. <span class="soft">Nice work.</span>`;
+  const ftabs = [['due', nowN || !due.length ? 'Due now' : 'Due soon', due.length], ['up', 'Upcoming', later.length], ['done', 'Completed', doneL.length]];
+  const headline = nowN ? `${nowN === 1 ? '1 person needs' : nowN + ' people need'} you today` : due.length ? `You're clear today. <span class="soft">${due.length === 1 ? 'One follow-up' : due.length + ' follow-ups'} coming up.</span>` : start ? (!start0 ? `You're caught up. <span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in. <span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up. <span class="soft">Here's where to start.</span>`) : `You're caught up. <span class="soft">Nice work.</span>`;
   const co = list(c.companies);
   return `<main>
   ${updBanner()}
@@ -182,7 +185,7 @@ function vPeople() {
   return `<main>
   <div class="hero"><div class="ht"><h1 class="h1">People</h1><p class="sub">${plural(A.length, 'contact')} · ${num(fitN)} fit your goal</p></div>
   <div class="row ha"><button class="btn" data-act="import">${ic('down')}${c.imported ? 'Import update' : 'Import LinkedIn file'}</button><button class="btn pri" data-act="add">${ic('plus')}Add a person</button></div></div>
-  ${noCo().length > 20 ? `<div class="card row" style="margin-top:4px;padding:16px 20px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('edit')}</span><span class="grow stack" style="min-width:220px"><span style="font-weight:500">${plural(noCo().length, 'person has', 'people have')} no company yet</span><span class="mute sm">LinkedIn's file left jobs out. Add them for the people who matter and LinkUp can match them to your goal.</span></span><a class="btn sm ink" href="#fill">Fill in who matters</a></div>` : ''}
+  ${noCo().length > 20 ? `<div class="card row" style="margin-top:4px;padding:16px 20px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic('edit')}</span><span class="grow stack" style="min-width:220px"><span style="font-weight:500">${plural(noCo().length, 'person has', 'people have')} no company yet</span><span class="mute sm">LinkedIn's file left jobs out. Add them for the people who matter and LinkUp can match them to your goal.</span></span><a class="btn sm" href="#fill">Fill in who matters</a></div>` : ''}
   <label class="search" style="margin-top:${noCo().length > 20 ? 16 : 0}px">${ic('search', 'faint')}<span class="sr">Find a person</span><input id="pq" value="${esc(S.pf.q)}" placeholder="Find a name, a company, or what you talked about" autocomplete="off"><span class="kbd">/</span></label>
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center" role="group" aria-label="Show"><span class="mute" style="margin-right:4px">Show</span>${chips.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="${esc(FDESC[k])}">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}</div>
   ${gchips.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center" role="group" aria-label="Your groups"><span class="mute" style="margin-right:4px">Groups</span>${gShown.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="People in your ${esc(l)} group">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}${gchips.length > gShown.length ? `<a class="chip" href="#groups" style="text-decoration:none">All groups</a>` : ''}</div>` : ''}
@@ -230,6 +233,7 @@ function vGroups() {
   return `<main>
   <div class="hero"><div class="ht"><h1 class="h1">Groups</h1><p class="sub">Label people any way you like. Groups with someone waiting on you come first.</p></div>
   ${S.viewOnly ? '' : `<div class="row ha"><button class="btn pri" data-act="newgroup">${ic('plus')}New group</button></div>`}</div>
+  ${!gs.length ? `<div class="card pad row" style="gap:16px;margin-bottom:16px;flex-wrap:wrap"><span class="howi" style="margin:0">${ic('folder')}</span><span class="grow" style="min-width:220px"><span style="display:block;font-weight:600">No groups yet</span><span class="mute">Groups are labels like Recruiters, Founders or Scheller alumni. Make one, or start from a suggestion below.</span></span></div>` : ''}
   <div class="ggrid">
   ${gs.map(({ g, ppl, warm, pulse, alert }, i) => `<div class="gwrap rv" style="animation-delay:${(.1 + i * .07).toFixed(2)}s"><span class="e2"></span><span class="e1"></span>
     <a class="gcard" href="#people" data-gopen="${esc(g.id)}">
