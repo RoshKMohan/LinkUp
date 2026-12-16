@@ -163,6 +163,49 @@ function landPreview() {
     <div class="pvcols2"><div class="pvcard"><b>Follow-ups</b>${ppl.map(([i, n, t, k, w, tint]) => `<span class="pvrow"><span class="av s" style="background:var(${tint})">${i}</span><span class="stack grow"><b>${n}</b><small>${t}</small></span><span class="fpill ${k}">${w}</span></span>`).join('')}</div>
     <div class="stack" style="gap:12px"><span class="goalcard"><span class="gl">${ic('target')}Networking goal</span><span class="gt">AI product management</span><span class="gc">7 target companies${ic('right')}</span></span><span class="pvcard"><b>Worth reaching out to</b><span class="pvrow"><span class="av s" style="background:var(--t5)">JC</span><span class="stack grow"><b>Jamal Chen</b><small>Product Manager, Microsoft</small></span></span></span></div></div></div></div>`;
 }
+function landScenes() {
+  const row = (ini, tint, name, sub, right) => `<span class="vrow"><span class="av s" style="background:var(${tint})">${ini}</span><span class="stack grow" style="min-width:0"><b>${name}</b><small>${sub}</small></span>${right}</span>`;
+  return [
+    ['Sunday night', 'Drop in your LinkedIn file.', 'No unzipping and no columns to match. Your whole network appears in seconds, and LinkUp points to the three people worth talking to first.',
+      `<div class="vcard v1"><div class="vdrop"><span class="vzip">${ic('zip')}<span class="stack"><b>Complete_LinkedInDataExport.zip</b><small>12.4 MB</small></span></span></div>
+       <div class="vcount"><b><span class="cnt" data-to="420">0</span> people are in.</b><small>Start with these 3.</small></div>
+       <div class="vrows">${row('AK', '--t5', 'Aisha Khan', 'Technical Recruiter, Microsoft', '<span class="vpill">Target company</span>')}${row('JC', '--t2', 'Jamal Chen', 'Product Manager, Microsoft', '<span class="vpill">Target role</span>')}${row('LF', '--t3', 'Lena Fischer', 'Director of Product, Snowflake', '<span class="vpill">Alumni</span>')}</div></div>`],
+    ['Monday, 8:30 am', 'Open Today. Know who to message.', 'The promises you made and the people going quiet, in one short list. LinkUp drafts the message, so all you do is send it.',
+      `<div class="vcard v2"><b class="vh">2 people need you today</b>
+       <div class="vrows">${row('DO', '--t1', 'Dana Okafor', 'Nudge her about the internship note', '<span class="fpill late">Overdue</span>')}${row('PR', '--t3', 'Priya Raman', 'Ask for the Marcus intro', '<span class="fpill now">Today</span>')}</div>
+       <div class="vdraft"><small>${ic('edit')}Drafted for you</small><p class="vtype" data-text="Hi Dana, I hope your week is going well. When we met at TechForward you mentioned more summer product internships might open up. Has anything changed?"></p><span class="btn sm pri">Copy</span></div></div>`],
+    ['Wednesday, after coffee', 'Just say what happened.', 'Talk for twenty seconds. LinkUp turns it into next steps with real dates, the advice you got, and the intros you were promised.',
+      `<div class="vcard v3"><div class="vtalk"><span class="vmic">${ic('mic')}</span><span class="vwave">${'<i></i>'.repeat(14)}</span></div>
+       <p class="vquote">"Coffee with Marcus. He said lead with metrics, and he'll intro me to Sam. Follow up Friday."</p>
+       <div class="vheard"><small>Here's what I heard</small>
+         <span class="vchip">${ic('check')}Send Marcus your resume <em>Fri</em></span><span class="vchip">${ic('groups')}Intro to Sam Torres</span><span class="vchip">${ic('spark')}Lead every bullet with a metric</span></div></div>`],
+    ['Thursday', 'Walk in ready. Follow up well.', 'A one-page game plan before your next chat, and a thank-you note that mentions something they actually said.',
+      `<div class="vcard v4"><b class="vh">Fri with Marcus. <span>Here's your game plan.</span></b>
+       <ol class="vq"><li>What did you have to unlearn moving into product?</li><li>What separates the PMs who thrive on Copilot?</li><li>Who else should I talk to on the team?</li></ol>
+       <div class="vask"><small>Your one ask</small>Would you introduce me to Sam on the Copilot team?</div>
+       <div class="vthanks"><small>${ic('mail')}Thank-you note</small>Thanks for the time today, Marcus. Leading every bullet with a metric already changed my resume.</div></div>`]
+  ];
+}
+// the story reveals scene by scene, and the timeline fills as you scroll
+function landFx() {
+  if (S.landOff) S.landOff();
+  const story = D.querySelector('.story'); if (!story) return;
+  const scenes = D.querySelectorAll('.scene'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const count = el => { const to = +el.dataset.to || 0; if (still) { el.textContent = num(to); return; } const t0 = performance.now(); const step = now => { const k = Math.min(1, (now - t0) / 1100); el.textContent = num(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  // a redraw of the page keeps what has already been shown, without playing it again
+  const seen = S.landSeen || (S.landSeen = new Set());
+  scenes.forEach((sc, i) => { sc.dataset.i = i; if (seen.has(i)) { sc.classList.add('in', 'seen'); sc.querySelectorAll('.cnt').forEach(c => { c.textContent = num(+c.dataset.to || 0); }); } });
+  const type = (el, now) => { const tx = el.dataset.text || ''; if (now) { el.textContent = tx; return; } let k = 0; setTimeout(function tick() { if (!el.isConnected) return; k = Math.min(tx.length, k + 2); el.textContent = tx.slice(0, k); if (k < tx.length) setTimeout(tick, 22); }, 1100); };
+  scenes.forEach(sc => { if (sc.classList.contains('seen')) sc.querySelectorAll('.vtype').forEach(el => type(el, true)); });
+  const show = sc => { if (sc.classList.contains('in')) return; seen.add(+sc.dataset.i); sc.classList.add('in'); sc.querySelectorAll('.cnt').forEach(c => setTimeout(() => count(c), 650)); sc.querySelectorAll('.vtype').forEach(el => type(el, still)); };
+  if (still || !('IntersectionObserver' in W)) { scenes.forEach(show); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
+  scenes.forEach(sc => { if (!sc.classList.contains('in')) io.observe(sc); });
+  const line = story.querySelector('.stline');
+  const onScroll = () => { const r = story.querySelector('.stbody').getBoundingClientRect(); const p = Math.max(0, Math.min(1, (innerHeight * .62 - r.top) / r.height)); line.style.setProperty('--p', p.toFixed(3)); };
+  W.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  S.landOff = () => { io.disconnect(); W.removeEventListener('scroll', onScroll); S.landOff = null; };
+}
 function landing() {
   const own = S.viewOnly ? `<button class="btn pri lg" data-act="howcopy">Get my own LinkUp</button>` : `<a class="btn pri lg" href="#setup/2">Get started</a>`;
   const right = S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn" data-act="install">${ic('down')}${S.deskState === 'installed' ? 'Open the app' : 'Install LinkUp'}</button>` : `<a class="mute" href="#today">${S.all.length ? 'Close' : 'Skip'}</a>`;
@@ -180,10 +223,17 @@ function landing() {
     <div class="trust">${ic('lock')}<span class="nowrap">Private to your Claude account</span> · <span class="nowrap">Free, no paywall</span> · <span class="nowrap">Open source</span></div>
     ${S.viewOnly ? '' : `<button class="restore" data-act="restore">Moving from an older LinkUp? Restore a backup</button>`}
   </div>${landPreview()}</section>
-  <section class="how" id="how"><p class="cap">How it works</p><h2>From a list of names to the right next conversation.</h2>
-    <div class="howgrid">${steps.map(([i, t, d], k) => `<div class="howcard"><span class="howi">${ic(i)}</span><span class="cap">Step ${k + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></section>
+  <section class="story" id="how" aria-label="A week with LinkUp">
+    <div class="sthead"><p class="cap">How it works</p><h2>A week with LinkUp.</h2><p>From a list of names to the right next conversation, in four moments.</p></div>
+    <div class="stbody"><div class="stline" aria-hidden="true"><i></i></div>
+    ${landScenes().map((sc, i) => `<article class="scene ${i % 2 ? 'flip' : ''}"><span class="stdot" aria-hidden="true"></span>
+      <div class="stx"><span class="stwhen">${sc[0]}</span><h3>${sc[1]}</h3><p>${sc[2]}</p></div>
+      <div class="stv" aria-hidden="true">${sc[3]}</div></article>`).join('')}</div>
+  </section>
   <section class="lpriv" id="privacy"><span class="lpi">${ic('lock')}</span><div><h2>Your network, your Claude.</h2>
     <p>LinkUp has no servers of its own. Your contacts and notes are saved in a private space in your own Claude account, and nobody else who uses LinkUp can see them, including the person who made it. The AI features run on your own Claude. Backups are a file you download and keep.</p></div></section>
+  <section class="ctaband"><h2>Your network is already there.</h2><p>Start with the people you already know. It's free, private, and runs on your own Claude.</p>
+    <div class="launch">${own}<button class="btn lg" data-act="sample">Try the demo</button></div></section>
   <footer class="lfoot"><span class="brand">${MARK}<span>LinkUp</span></span><span class="mute sm">${TAGLINE} Free and open source.</span><a class="mute sm" href="${GH_URL}" target="_blank" rel="noopener">GitHub</a></footer>
   </div>`;
 }

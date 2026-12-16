@@ -24,15 +24,18 @@ function render(scroll) {
   const y = W.scrollY; app.className = (S.loaded || !S.db) && ['setup', 'keep'].includes(S.view) ? '' : 'shell'; app.innerHTML = html;
   if (keep) { const el = D.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
   if (scroll) W.scrollTo(0, 0); else W.scrollTo(0, y);
+  if (D.querySelector('.land')) landFx(); else if (S.landOff) S.landOff();
+  const ptab = D.querySelector('.pstages .on'); if (ptab) ptab.parentElement.scrollLeft = Math.max(0, ptab.offsetLeft - ptab.parentElement.offsetLeft - 16);
   D.title = { today: 'Today', people: 'People', groups: 'Groups', pipeline: 'Pipeline', person: (S.byId.get(S.arg) || {}).name || 'Person', goal: 'Your goal', settings: 'Settings', setup: 'Welcome', coffee: 'Coffee chat' }[S.view] + ' · LinkUp';
 }
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
+  if (d.pstage != null) { S.pstage = +d.pstage; render(); const b = $(`[data-pstage="${d.pstage}"]`); if (b) b.focus(); return; }
   if (d.ftab) { S.ftab = d.ftab; S.snzOpen = null; render(); const b = $(`[data-ftab="${d.ftab}"]`); if (b) b.focus(); return; }
   if (d.pf) { S.pf.f = d.pf; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; return; }
   if (d.scrollto) { const el = D.getElementById(d.scrollto); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
@@ -102,6 +105,7 @@ D.addEventListener('click', e => {
   else if (a === 'install') { if (S.desk && S.deskState === 'installed' && S.desk.install.open) S.desk.install.open(); else if (S.desk) S.desk.install.request().then(async () => { try { S.deskState = await S.desk.install.state(); } catch (e) {} if (S.deskState === 'installed') saveCfg({ kept: 'done' }); render(); }).catch(() => {}); }
   else if (a === 'kept') saveCfg({ kept: t.classList.contains('btn') ? 'done' : (C().kept === 'done' ? 'done' : 'skipped') });
   else if (a === 'keephide') saveCfg({ keepHide: true });
+  else if (a === 'weekopen') { S.wkOpen = !S.wkOpen; render(); }
   else if (a === 'weekhide') { try { localStorage.setItem('linkup-weekly', d.wk || ''); } catch (er) {} render(); }
   else if (a === 'copylink') navigator.clipboard.writeText(APP_URL).then(() => toast('Link copied. Open it in the Claude desktop app.'), () => toast(APP_URL));
   else if (a === 'draft') draftMsg(d.id);
@@ -297,7 +301,16 @@ function snoozeTo(id, date) {
   savePerson(id, { next: date, snz: date });
   toast(`${x.first || 'They'}'ll be back ${date === addDays(today(), 1) ? 'tomorrow' : fmtD(date)}.`);
 }
-['change', 'input'].forEach(ev => D.addEventListener(ev, e => { const t = e.target; if (t && t.dataset && t.dataset.snzpick && /^\d{4}-\d\d-\d\d$/.test(t.value) && S.snzOpen) snoozeTo(t.dataset.snzpick, t.value); }));
+// Typing a date reports partial years as you go (0002, 0020, 0202, 2027), and the iPhone wheel fires while it turns.
+// So only a whole date from tomorrow to two years out snoozes; a date in the past says so and waits.
+D.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.snzpick || !S.snzOpen) return;
+  const v = t.value, hint = t.closest('.snzpick') && t.closest('.snzpick').querySelector('.snzhint'), say = m => { if (hint) hint.textContent = m; };
+  if (!/^\d{4}-\d\d-\d\d$/.test(v) || +v.slice(0, 4) < new Date().getFullYear()) { say(''); return; }
+  if (v < addDays(today(), 1)) { say('Pick a date after today.'); return; }
+  if (v > addDays(today(), 730)) { say('Pick a date in the next two years.'); return; }
+  snoozeTo(t.dataset.snzpick, v);
+});
 D.addEventListener('click', e => { if (S.snzOpen && !e.target.closest('.snzwrap')) { S.snzOpen = null; render(); } });
 D.addEventListener('keydown', e => { if (e.key === 'Escape' && S.snzOpen) { S.snzOpen = null; render(); } });
 

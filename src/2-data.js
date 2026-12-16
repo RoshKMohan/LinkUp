@@ -189,7 +189,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.2.2', RELEASED = 'December 2026';
+const VERSION = '1.3.0', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }

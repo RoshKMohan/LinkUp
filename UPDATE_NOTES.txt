@@ -1,1 +1,1 @@
-A ready-to-try demo coffee chat, a weekly review on Fridays, avatar colors that match your groups, a shortcut tip, and a shorter setup.
+A landing page that tells the LinkUp story, a People table with a Company column, a slimmer sidebar on tablets, one pipeline stage at a time on phones, a leaner Today on phones, and a fix for picking a snooze date.

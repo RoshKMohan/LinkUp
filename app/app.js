@@ -71,7 +71,7 @@ const P = {
   zip: '<path d="M6 3h9l3 3v15H6z"/><path d="M15 3v3h3"/>',
   cal: '<rect x="3.5" y="5" width="17" height="15.5" rx="2.5"/><path d="M3.5 10h17M8 3v4M16 3v4"/>', pipe: '<rect x="4" y="4.5" width="4" height="10" rx="1.2"/><rect x="10" y="4.5" width="4" height="15" rx="1.2"/><rect x="16" y="4.5" width="4" height="7" rx="1.2"/>',
   folder: '<path d="M3.5 7.5a2 2 0 0 1 2-2h4l2 2.5h7a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/>', chat: '<path d="M20 11.5a7.5 7.5 0 0 1-11 6.6L4.5 19.5l1.3-4A7.5 7.5 0 1 1 20 11.5z"/>',
-  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', play: '<path d="M7 5.5v13l11-6.5z"/>'
+  menu: '<path d="M4 7h16M4 12h16M4 17h16"/>', spark: '<path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 15.5l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/>', play: '<path d="M7 5.5v13l11-6.5z"/>'
 };
 const MARK = `<svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="4.6" stroke-linecap="round"><path d="M50 70V38"/><path d="M50 70C47 62 44 55 40 48"/><path d="M50 70C53 62 56 55 60 48"/><path d="M50 72C43 63 34 58 23 55"/><path d="M50 72C57 63 66 58 77 55"/><path d="M50 70C48 78 41 82 30 82"/><path d="M50 70C52 78 59 82 70 82"/></g><g fill="currentColor"><path transform="translate(50 36) rotate(0)" d="M0 0C11.5 -7.56 6.33 -21.06 0 -27C-6.33 -21.06 -11.5 -7.56 0 0Z"/><path transform="translate(41.5 39) rotate(-30)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(58.5 39) rotate(30)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(32 48) rotate(-62)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(68 48) rotate(62)" d="M0 0C9.5 -6.16 5.23 -17.16 0 -22C-5.23 -17.16 -9.5 -6.16 0 0Z"/><path transform="translate(22 55) rotate(-96)" d="M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"/><path transform="translate(78 55) rotate(96)" d="M0 0C8.5 -5.32 4.68 -14.82 0 -19C-4.68 -14.82 -8.5 -5.32 0 0Z"/><path transform="translate(42 66) rotate(-118)" d="M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"/><path transform="translate(58 66) rotate(118)" d="M0 0C6.5 -3.92 3.58 -10.92 0 -14C-3.58 -10.92 -6.5 -3.92 0 0Z"/></g></svg>`;
 // the growing tree: stems draw in, then the leaves open, one branch at a time
@@ -393,7 +393,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.2.2', RELEASED = 'December 2026';
+const VERSION = '1.3.0', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
@@ -496,21 +496,21 @@ function header() {
   const sub = ['person', 'coffee'].includes(v), cur = sub ? (S.backTo || 'people') : v === 'fill' ? 'people' : v;
   const moving = A.filter(x => c.stages.includes(x.stage)).length;
   const nav = [['today', 'Today', 'cal', ''], ['pipeline', 'Pipeline', 'pipe', moving ? num(moving) : ''], ['people', 'People', 'groups', A.length ? num(A.length) : ''], ['groups', 'Groups', 'folder', ''], ['goal', 'My goal', 'target', '']];
-  const link = ([k, l, i, n]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span class="grow">${l}</span>${n ? `<span class="n">${n}</span>` : ''}</a>`;
+  const link = ([k, l, i, n]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''} title="${l}">${ic(i)}<span class="grow lbl">${l}</span>${n ? `<span class="n">${n}</span>` : ''}</a>`;
   const use = {}; A.forEach(x => x.groups.forEach(g => { use[g] = (use[g] || 0) + 1; }));
   const gs = c.groups.slice().sort((a, b) => (use[b.id] || 0) - (use[a.id] || 0) || a.name.localeCompare(b.name));
   const me = S.local ? ['!', 'Not signed in', 'Nothing is saved'] : S.viewOnly ? ['!', 'Shared copy', 'Nothing is saved'] : c.sample ? ['S', 'Sample network', 'Made-up people'] : ['', 'Your network', 'Private to your Claude'];
   const tab = ([k, l, i]) => `<a href="#${k}" class="${cur === k ? 'on' : ''}" ${cur === k ? 'aria-current="page"' : ''}>${ic(i)}<span>${l}</span></a>`;
   return localNote() + `<aside class="side" aria-label="LinkUp">
-  <a class="brand" href="#today">${MARK}<span>LinkUp</span></a>
-  <button class="sfind" data-act="ask">${ic('search')}<span class="grow">Search or ask</span><span class="kbd">Ctrl K</span></button>
+  <a class="brand" href="#today" title="LinkUp">${MARK}<span class="lbl">LinkUp</span></a>
+  <button class="sfind" data-act="ask" title="Search or ask (Ctrl K)">${ic('search')}<span class="grow lbl">Search or ask</span><span class="kbd">Ctrl K</span></button>
   <nav class="snav" aria-label="Main">${nav.map(link).join('')}</nav>
   ${gs.length || !S.viewOnly ? `<div class="sgrp"><div class="sgh"><span>Groups</span>${S.viewOnly ? '' : `<button class="sadd" data-act="newgroup" aria-label="New group" title="New group">${ic('plus')}</button>`}</div>
     ${gs.slice(0, 6).map(g => `<button class="sg ${v === 'people' && S.pf.f === 'g:' + g.id ? 'on' : ''}" data-gopen="${esc(g.id)}"><i style="background:${gcol(g.id)}"></i><span class="grow ellip">${esc(g.name)}</span></button>`).join('')}
     ${gs.length > 6 ? `<a class="sg more" href="#groups">All ${gs.length} groups</a>` : !gs.length ? `<p class="faint sm" style="padding:4px 12px">No groups yet</p>` : ''}</div>` : ''}
   <div class="grow"></div>
-  <div class="sbot">${S.viewOnly || S.local ? '' : `<button data-act="import">${ic('upload')}<span>Import LinkedIn</span></button>`}<a href="#settings" class="${v === 'settings' ? 'on' : ''}" ${v === 'settings' ? 'aria-current="page"' : ''}>${ic('gear')}<span>Settings</span></a></div>
-  <a class="sme" href="#settings"><span class="sav">${me[0] || ic('lock')}</span><span class="stack" style="min-width:0"><b class="ellip">${me[1]}</b><span class="ellip">${me[2]}</span></span></a>
+  <div class="sbot">${S.viewOnly || S.local ? '' : `<button data-act="import" title="Import LinkedIn">${ic('upload')}<span class="lbl">Import LinkedIn</span></button>`}<a href="#settings" class="${v === 'settings' ? 'on' : ''}" ${v === 'settings' ? 'aria-current="page"' : ''} title="Settings">${ic('gear')}<span class="lbl">Settings</span></a></div>
+  <a class="sme" href="#settings" title="${me[1]}: ${me[2]}"><span class="sav">${me[0] || ic('lock')}</span><span class="stack" style="min-width:0"><b class="ellip">${me[1]}</b><span class="ellip">${me[2]}</span></span></a>
   </aside>
   <header class="mtop"><a class="brand" href="#today">${MARK}<span>LinkUp</span></a><span class="grow"></span><button class="ib ghost" data-act="ask" aria-label="Search or ask">${ic('search')}</button><button class="ib ghost" data-act="menu" aria-label="More" aria-haspopup="dialog">${ic('menu')}</button></header>
   <nav class="tabs" aria-label="Main">${tab(['today', 'Today', 'cal'])}${tab(['pipeline', 'Pipeline', 'pipe'])}<button class="tlog" data-act="log" aria-label="Log a chat"><span>${ic('mic')}</span></button>${tab(['people', 'People', 'groups'])}${tab(['groups', 'Groups', 'folder'])}</nav>`;
@@ -577,7 +577,7 @@ function vToday() {
     const talked = A.filter(x => x.logs.some(l => l.date >= wk)).length, moved = A.filter(x => c.stages.includes(x.stage) && x.stageAt && x.stageAt >= wk).length;
     const rh = c.rhythm || 90, cooling = A.filter(x => x.warm >= 3 && x.lc && daysBetween(x.lc, t) > rh - 21 && !(x.next && x.next >= t)).sort((a, b) => b.warm - a.warm).slice(0, 3);
     const one = (n, w, p) => `<span><b>${num(n)}</b>${n === 1 ? w : p}</span>`;
-    return `<section class="card weekly" aria-label="Your week"><div class="wkh"><span class="wkl">${ic('cal')}Your week, ${esc(fmtD(wk))} to ${esc(fmtD(addDays(wk, 6)))}</span><button class="ib sm ghost" data-act="weekhide" data-wk="${esc(wk)}" aria-label="Hide until next week" title="Hide until next week">${ic('x')}</button></div>
+    return `<section class="card weekly ${S.wkOpen ? 'open' : ''}" aria-label="Your week"><button class="wksum" data-act="weekopen" aria-expanded="${!!S.wkOpen}">${ic('cal')}<span class="grow"><b>Your week:</b> ${plural(chats, 'chat')} · ${plural(talked, 'person', 'people')} · ${num(moved)} moved</span>${ic('right')}</button><div class="wkh"><span class="wkl">${ic('cal')}Your week, ${esc(fmtD(wk))} to ${esc(fmtD(addDays(wk, 6)))}</span><button class="ib sm ghost" data-act="weekhide" data-wk="${esc(wk)}" aria-label="Hide until next week" title="Hide until next week">${ic('x')}</button></div>
       <h2 class="wkt">${chats >= goalN ? `Goal hit. <span class="soft">${plural(chats, 'coffee chat')} this week.</span>` : chats ? `${plural(chats, 'coffee chat')} this week. <span class="soft">${goalN - chats} short of your goal.</span>` : `A quiet week. <span class="soft">One chat next week gets you moving.</span>`}</h2>
       <div class="wks">${one(chats, 'coffee chat', 'coffee chats')}${one(talked, 'person you talked to', 'people you talked to')}${one(moved, 'moved forward', 'moved forward')}${one(doneL.length, 'follow-up checked off', 'follow-ups checked off')}</div>
       ${cooling.length ? `<p class="wkq">${ic('clock')}<span>Going quiet: ${cooling.map(x => `<a href="#coffee/${esc(x.id)}/reach">${esc(x.name)}</a>`).join(', ')}. A quick hello keeps them warm.</span></p>` : ''}</section>`;
@@ -627,7 +627,7 @@ function vToday() {
 }
 function snzMenu(x) {
   const t = today(), nw = addDays(t, 7), id = esc(x.id);
-  return `<div class="snzmenu" role="menu"><button role="menuitem" data-snz="${id}|${addDays(t, 1)}"><span class="zzz">zzz</span>Tomorrow</button><button role="menuitem" data-snz="${id}|${nw}"><span class="zzz" style="visibility:hidden">zzz</span>Next week <span class="mute">${esc(fmtD(nw))}</span></button><label class="snzpick"><span>Pick a date</span><input type="date" min="${addDays(t, 1)}" data-snzpick="${id}"></label></div>`;
+  return `<div class="snzmenu" role="menu"><button role="menuitem" data-snz="${id}|${addDays(t, 1)}"><span class="zzz">zzz</span>Tomorrow</button><button role="menuitem" data-snz="${id}|${nw}"><span class="zzz" style="visibility:hidden">zzz</span>Next week <span class="mute">${esc(fmtD(nw))}</span></button><label class="snzpick"><span>Pick a date</span><input type="date" min="${addDays(t, 1)}" max="${addDays(t, 730)}" data-snzpick="${id}"><span class="snzhint" role="status" aria-live="polite"></span></label></div>`;
 }
 // groups: your 3 most-used up front, the rest alphabetical behind "More groups"
 function groupPicker(sel, attr, key, extra = '') {
@@ -658,10 +658,12 @@ function filtered() {
   return r.sort((a, b) => (b.warm - a.warm) || (b.score - a.score) || String(b.connected || '').localeCompare(String(a.connected || '')) || a.name.localeCompare(b.name));
 }
 function prow(x, i) {
+  const tgt = x.company && list(C().companies).some(co => co.toLowerCase() === String(x.company).toLowerCase());
   return `<a href="#p/${esc(x.id)}" class="pgrid pr rv" style="animation-delay:${Math.min(i * .03, .4).toFixed(2)}s">
-  <span class="row" style="min-width:0">${av(x)}<span class="stack" style="min-width:0"><span style="font-weight:500;font-size:16px;letter-spacing:-.01em" class="ellip">${esc(x.name)}</span><span class="mute ellip">${esc(roleLine(x))}</span></span></span>
-  <span class="row hide-s" style="gap:8px;min-width:0"><span class="ellip" style="color:${x.from ? 'var(--ink)' : 'var(--mute)'}">${esc(howKnow(x))}</span><span class="act pill" style="margin-left:auto">Open</span></span>
-  <span class="hide-s" style="color:${x.lc ? 'var(--ink)' : 'var(--faint)'};white-space:nowrap">${esc(ago(x.lc))}</span>${bars(x.warm)}</a>`;
+  <span class="row" style="min-width:0">${av(x)}<span class="stack" style="min-width:0"><span class="pname ellip">${esc(x.name)}</span><span class="mute prole ellip">${esc(x.position || (x.company ? '' : 'Role not added'))}</span><span class="mute pmeta">${esc([x.company, x.position].filter(Boolean).join(' · ') || 'Job not added')}</span></span></span>
+  <span class="pco">${x.company ? `${tgt ? '<i class="tdot" title="Target company"></i>' : ''}<span>${esc(x.company)}</span>` : '<span class="faint">Not added</span>'}</span>
+  <span class="pknow" style="color:${x.from ? 'var(--ink)' : 'var(--mute)'}">${esc(howKnow(x))}</span>
+  <span class="plast" style="color:${x.lc ? 'var(--ink)' : 'var(--faint)'}">${esc(ago(x.lc))}</span><span class="pwarm">${bars(x.warm)}</span></a>`;
 }
 function vPeople() {
   const A = S.all, c = C(), t = today();
@@ -686,13 +688,13 @@ function vPeople() {
   <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center" role="group" aria-label="Show"><span class="mute" style="margin-right:4px">Show</span>${chips.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="${esc(FDESC[k])}">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}</div>
   ${gchips.length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:10px;align-items:center" role="group" aria-label="Your groups"><span class="mute" style="margin-right:4px">Groups</span>${gShown.map(([k, l, n]) => `<button class="chip ${S.pf.f === k ? 'on' : ''}" aria-pressed="${S.pf.f === k}" data-f="${esc(k)}" title="People in your ${esc(l)} group">${esc(l)}<span class="n">${num(n)}</span></button>`).join('')}${gchips.length > gShown.length ? `<a class="chip" href="#groups" style="text-decoration:none">All groups</a>` : ''}</div>` : ''}
   <p class="mute sm row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${esc(FDESC[S.pf.f] || (S.pf.f.startsWith('g:') ? 'Everyone in this group.' : FDESC.all))}${S.pf.f.startsWith('g:') && !S.viewOnly ? `<button class="btn sm" data-act="grename">Rename group</button><button class="btn sm" data-act="gdelete">Delete group</button>` : ''}</p>
-  <div class="cols" style="margin-top:28px">
+  <div class="cols pcols" style="margin-top:28px">
     <section class="card colMain ptable" aria-label="People">
-      <div class="pgrid phead"><span>Person</span><span class="hide-s">How you know them</span><span class="hide-s">Last talked</span><span>Warmth</span></div>
+      <div class="pgrid phead"><span>Person</span><span class="pco">Company</span><span class="pknow">How you know them</span><span class="plast">Last talked</span><span class="pwarm">Warmth</span></div>
       ${r.length ? (searching && S.pf.f !== 'all' ? block(r, S.pf.show, 'show', S.pf.f === 'fit' ? 'Fits your goal' : 'Results', 'var(--acc)') : block(fits, S.pf.show, 'show', 'Fits your goal', 'var(--acc)') + block(rest, S.pf.showRest, 'showRest', fits.length ? 'Everyone else' : 'Everyone', 'var(--faint)'))
       : `<p class="mute" style="padding:24px 16px">No one matches. Try a company, a title, or something you talked about.</p>`}
     </section>
-    <aside class="colSide">
+    <aside class="colSide pside">
       <div class="card pad"><h2 class="h3">Where they work</h2><p class="mute" style="margin:2px 0 14px">${!top.length ? 'No companies yet.' : tc.length ? 'Your targets are marked. ' + TAP + ' + to add one.' : TAP + ' + to make a company a target.'}</p>
       ${top.length ? top.map(([n, k]) => { const g = isT(n); return `<div class="row" style="gap:6px;align-items:flex-start"><button style="display:block;flex:1;min-width:0;text-align:left;padding:8px 0" data-co="${esc(n)}"><span class="row" style="gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:${g ? 'var(--ink)' : 'transparent'}"></span><span class="grow ellip" style="font-weight:${g ? 500 : 400}">${esc(n)}</span><span class="mute">${k}</span></span><span class="cobar"><i style="width:${Math.round(k / mx * 100)}%;background:${g ? 'var(--ink)' : 'var(--rule)'}"></i></span></button>${g ? '<span style="width:30px"></span>' : `<button class="ib" style="width:30px;height:30px;margin-top:4px" data-mktarget="${esc(n)}" aria-label="Make ${esc(n)} a target company" title="Make it a target">${ic('plus')}</button>`}</div>`; }).join('') : `<a class="btn sm" href="#fill">Fill in who matters</a>`}</div>
       ${quiet.length ? `<div class="card" style="padding:24px 24px 12px"><h2 class="h3">Gone quiet</h2><p class="mute" style="margin:2px 0 8px">Close once, quiet since.</p>${quiet.map(x => `<a class="sidelink" href="#coffee/${esc(x.id)}/reach">${av(x, 's')}<span class="stack grow"><span style="font-weight:500">${esc(x.name)}</span><span class="mute">${esc(ago(x.lc))}</span></span><span class="pill">Say hi</span></a>`).join('')}</div>` : ''}
@@ -758,19 +760,22 @@ function vPipeline() {
   const nextTxt = x => (x.open[0] && x.open[0].text) || (x.logs[0] ? String(x.logs[0].summary || '').split('. ')[0] || 'Follow up' : 'Reach out');
   const dream = list(c.dream).length ? list(c.dream) : list(c.companies).slice(0, 5);
   const coCards = dream.slice(0, 5).map(name => { const ppl = inP.filter(x => (x.company || '').toLowerCase().includes(name.toLowerCase())); const best = Math.max(-1, ...ppl.map(x => st.indexOf(x.stage))); return { name, n: S.all.filter(x => (x.company || '').toLowerCase().includes(name.toLowerCase())).length, best }; });
+  // phones show one stage at a time; start on the first stage with someone in it
+  const ps = S.pstage != null && S.pstage < st.length ? S.pstage : Math.max(0, st.findIndex(s => inP.some(x => x.stage === s)));
   return `<main>
   <div class="hero"><div class="ht"><h1 class="h1">${refs ? (refs === 1 ? 'One referral in.' : refs + ' referrals in.') : 'No referrals yet.'} <span class="soft">${near ? (near === 1 ? 'One more in reach.' : near + ' more in reach.') : 'Start with your shortlist.'}</span></h1>
   <p class="sub">${c.goal ? `Going after ${esc(c.goal)} roles · ` : ''}${plural(inP.length, 'person', 'people')} moving toward a referral${stuck ? ` · <b style="color:var(--ink);font-weight:600">${stuck} ${stuck === 1 ? 'is' : 'are'} stuck</b> and need a nudge` : ''}</p></div>
   ${S.viewOnly ? '' : `<div class="row ha"><button class="btn pri" data-act="pick">${ic('plus')}Add to shortlist</button></div>`}</div>
   ${coCards.length ? `<div><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:4px 12px"><h2 class="h3">Your target companies</h2><span class="mute">Furthest stage you have reached at each</span></div>
   <div class="ggrid cogrid" style="grid-template-columns:repeat(${Math.min(5, coCards.length)},minmax(0,1fr));margin-top:14px">${coCards.map(k => `<button class="card" style="padding:16px 16px 14px;text-align:left" data-co="${esc(k.name)}"><span class="row" style="justify-content:space-between"><span style="font-weight:500">${esc(k.name)}</span><span class="small mute">${plural(k.n, 'person', 'people')}</span></span><span class="segs" role="img" aria-label="${k.best >= 0 ? esc(st[k.best]) : 'Not started'}">${st.map((_, j) => `<i style="background:${j <= k.best ? 'var(--acc)' : 'var(--track)'};opacity:${j <= k.best && k.best < st.length - 1 ? .55 : 1}"></i>`).join('')}</span><span class="small" style="color:${k.best === st.length - 1 ? 'var(--acc)' : 'var(--mute)'}">${k.best >= 0 ? esc(st[k.best]) : 'Not started'}</span></button>`).join('')}</div></div>` : ''}
-  <div style="margin-top:44px;position:relative">
+  <div class="pstages" role="tablist" aria-label="Pipeline stages">${st.map((s, i) => `<button role="tab" aria-selected="${i === ps}" class="${i === ps ? 'on' : ''}" data-pstage="${i}">${esc(s)}<span class="n">${inP.filter(x => x.stage === s).length}</span></button>`).join('')}</div>
+  <div class="pipewrap">
     <div class="track" aria-hidden="true"><i></i></div>
     <div class="pipe" style="--n:${st.length}">
-    ${st.map((s, i) => { const cards = inP.filter(x => x.stage === s).sort((a, b) => b.score - a.score); const end = i === st.length - 1; return `<section class="col ${!cards.length && i ? 'empty' : ''}" data-stage="${esc(s)}" aria-label="${esc(s)}">
+    ${st.map((s, i) => { const cards = inP.filter(x => x.stage === s).sort((a, b) => b.score - a.score); const end = i === st.length - 1; return `<section class="col ${!cards.length && i ? 'empty' : ''} ${i === ps ? 'on' : ''}" data-stage="${esc(s)}" aria-label="${esc(s)}">
       <span class="node ${end ? 'end' : ''}" aria-hidden="true" style="display:block"></span>
       <div class="row" style="gap:8px;margin:16px 0 14px"><h2 class="h3" style="color:${end ? 'var(--acc)' : 'var(--ink)'}">${esc(s)}</h2><span class="mute">${cards.length}</span></div>
-      <div class="stack drop-hint" style="gap:10px;min-height:60px">
+      <div class="stack drop-hint" style="gap:10px;min-height:60px">${!cards.length && i ? `<p class="mute pempty">No one at this stage yet. Move people forward from their page.</p>` : ''}
       ${cards.map(x => { const sk = stuckOf(x); return `<a class="kc ${sk ? 'stuck' : ''} ${end ? 'ref' : ''}" href="#p/${esc(x.id)}" draggable="true" data-id="${esc(x.id)}">
         <span class="row" style="gap:10px">${av(x, 'xs')}<span class="stack" style="min-width:0"><span style="font-weight:500" class="ellip">${esc(x.name)}</span><span class="small mute ellip">${esc(x.company || '')}</span></span></span>
         <span style="display:block;margin-top:12px;font-size:14px;line-height:1.4;color:${sk ? 'var(--mute)' : 'var(--ink)'}">${esc(nextTxt(x))}</span>
@@ -947,6 +952,49 @@ function landPreview() {
     <div class="pvcols2"><div class="pvcard"><b>Follow-ups</b>${ppl.map(([i, n, t, k, w, tint]) => `<span class="pvrow"><span class="av s" style="background:var(${tint})">${i}</span><span class="stack grow"><b>${n}</b><small>${t}</small></span><span class="fpill ${k}">${w}</span></span>`).join('')}</div>
     <div class="stack" style="gap:12px"><span class="goalcard"><span class="gl">${ic('target')}Networking goal</span><span class="gt">AI product management</span><span class="gc">7 target companies${ic('right')}</span></span><span class="pvcard"><b>Worth reaching out to</b><span class="pvrow"><span class="av s" style="background:var(--t5)">JC</span><span class="stack grow"><b>Jamal Chen</b><small>Product Manager, Microsoft</small></span></span></span></div></div></div></div>`;
 }
+function landScenes() {
+  const row = (ini, tint, name, sub, right) => `<span class="vrow"><span class="av s" style="background:var(${tint})">${ini}</span><span class="stack grow" style="min-width:0"><b>${name}</b><small>${sub}</small></span>${right}</span>`;
+  return [
+    ['Sunday night', 'Drop in your LinkedIn file.', 'No unzipping and no columns to match. Your whole network appears in seconds, and LinkUp points to the three people worth talking to first.',
+      `<div class="vcard v1"><div class="vdrop"><span class="vzip">${ic('zip')}<span class="stack"><b>Complete_LinkedInDataExport.zip</b><small>12.4 MB</small></span></span></div>
+       <div class="vcount"><b><span class="cnt" data-to="420">0</span> people are in.</b><small>Start with these 3.</small></div>
+       <div class="vrows">${row('AK', '--t5', 'Aisha Khan', 'Technical Recruiter, Microsoft', '<span class="vpill">Target company</span>')}${row('JC', '--t2', 'Jamal Chen', 'Product Manager, Microsoft', '<span class="vpill">Target role</span>')}${row('LF', '--t3', 'Lena Fischer', 'Director of Product, Snowflake', '<span class="vpill">Alumni</span>')}</div></div>`],
+    ['Monday, 8:30 am', 'Open Today. Know who to message.', 'The promises you made and the people going quiet, in one short list. LinkUp drafts the message, so all you do is send it.',
+      `<div class="vcard v2"><b class="vh">2 people need you today</b>
+       <div class="vrows">${row('DO', '--t1', 'Dana Okafor', 'Nudge her about the internship note', '<span class="fpill late">Overdue</span>')}${row('PR', '--t3', 'Priya Raman', 'Ask for the Marcus intro', '<span class="fpill now">Today</span>')}</div>
+       <div class="vdraft"><small>${ic('edit')}Drafted for you</small><p class="vtype" data-text="Hi Dana, I hope your week is going well. When we met at TechForward you mentioned more summer product internships might open up. Has anything changed?"></p><span class="btn sm pri">Copy</span></div></div>`],
+    ['Wednesday, after coffee', 'Just say what happened.', 'Talk for twenty seconds. LinkUp turns it into next steps with real dates, the advice you got, and the intros you were promised.',
+      `<div class="vcard v3"><div class="vtalk"><span class="vmic">${ic('mic')}</span><span class="vwave">${'<i></i>'.repeat(14)}</span></div>
+       <p class="vquote">"Coffee with Marcus. He said lead with metrics, and he'll intro me to Sam. Follow up Friday."</p>
+       <div class="vheard"><small>Here's what I heard</small>
+         <span class="vchip">${ic('check')}Send Marcus your resume <em>Fri</em></span><span class="vchip">${ic('groups')}Intro to Sam Torres</span><span class="vchip">${ic('spark')}Lead every bullet with a metric</span></div></div>`],
+    ['Thursday', 'Walk in ready. Follow up well.', 'A one-page game plan before your next chat, and a thank-you note that mentions something they actually said.',
+      `<div class="vcard v4"><b class="vh">Fri with Marcus. <span>Here's your game plan.</span></b>
+       <ol class="vq"><li>What did you have to unlearn moving into product?</li><li>What separates the PMs who thrive on Copilot?</li><li>Who else should I talk to on the team?</li></ol>
+       <div class="vask"><small>Your one ask</small>Would you introduce me to Sam on the Copilot team?</div>
+       <div class="vthanks"><small>${ic('mail')}Thank-you note</small>Thanks for the time today, Marcus. Leading every bullet with a metric already changed my resume.</div></div>`]
+  ];
+}
+// the story reveals scene by scene, and the timeline fills as you scroll
+function landFx() {
+  if (S.landOff) S.landOff();
+  const story = D.querySelector('.story'); if (!story) return;
+  const scenes = D.querySelectorAll('.scene'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const count = el => { const to = +el.dataset.to || 0; if (still) { el.textContent = num(to); return; } const t0 = performance.now(); const step = now => { const k = Math.min(1, (now - t0) / 1100); el.textContent = num(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); };
+  // a redraw of the page keeps what has already been shown, without playing it again
+  const seen = S.landSeen || (S.landSeen = new Set());
+  scenes.forEach((sc, i) => { sc.dataset.i = i; if (seen.has(i)) { sc.classList.add('in', 'seen'); sc.querySelectorAll('.cnt').forEach(c => { c.textContent = num(+c.dataset.to || 0); }); } });
+  const type = (el, now) => { const tx = el.dataset.text || ''; if (now) { el.textContent = tx; return; } let k = 0; setTimeout(function tick() { if (!el.isConnected) return; k = Math.min(tx.length, k + 2); el.textContent = tx.slice(0, k); if (k < tx.length) setTimeout(tick, 22); }, 1100); };
+  scenes.forEach(sc => { if (sc.classList.contains('seen')) sc.querySelectorAll('.vtype').forEach(el => type(el, true)); });
+  const show = sc => { if (sc.classList.contains('in')) return; seen.add(+sc.dataset.i); sc.classList.add('in'); sc.querySelectorAll('.cnt').forEach(c => setTimeout(() => count(c), 650)); sc.querySelectorAll('.vtype').forEach(el => type(el, still)); };
+  if (still || !('IntersectionObserver' in W)) { scenes.forEach(show); return; }
+  const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { show(e.target); io.unobserve(e.target); } }), { rootMargin: '0px 0px -22% 0px' });
+  scenes.forEach(sc => { if (!sc.classList.contains('in')) io.observe(sc); });
+  const line = story.querySelector('.stline');
+  const onScroll = () => { const r = story.querySelector('.stbody').getBoundingClientRect(); const p = Math.max(0, Math.min(1, (innerHeight * .62 - r.top) / r.height)); line.style.setProperty('--p', p.toFixed(3)); };
+  W.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+  S.landOff = () => { io.disconnect(); W.removeEventListener('scroll', onScroll); S.landOff = null; };
+}
 function landing() {
   const own = S.viewOnly ? `<button class="btn pri lg" data-act="howcopy">Get my own LinkUp</button>` : `<a class="btn pri lg" href="#setup/2">Get started</a>`;
   const right = S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn" data-act="install">${ic('down')}${S.deskState === 'installed' ? 'Open the app' : 'Install LinkUp'}</button>` : `<a class="mute" href="#today">${S.all.length ? 'Close' : 'Skip'}</a>`;
@@ -964,10 +1012,17 @@ function landing() {
     <div class="trust">${ic('lock')}<span class="nowrap">Private to your Claude account</span> · <span class="nowrap">Free, no paywall</span> · <span class="nowrap">Open source</span></div>
     ${S.viewOnly ? '' : `<button class="restore" data-act="restore">Moving from an older LinkUp? Restore a backup</button>`}
   </div>${landPreview()}</section>
-  <section class="how" id="how"><p class="cap">How it works</p><h2>From a list of names to the right next conversation.</h2>
-    <div class="howgrid">${steps.map(([i, t, d], k) => `<div class="howcard"><span class="howi">${ic(i)}</span><span class="cap">Step ${k + 1}</span><h3>${t}</h3><p>${d}</p></div>`).join('')}</div></section>
+  <section class="story" id="how" aria-label="A week with LinkUp">
+    <div class="sthead"><p class="cap">How it works</p><h2>A week with LinkUp.</h2><p>From a list of names to the right next conversation, in four moments.</p></div>
+    <div class="stbody"><div class="stline" aria-hidden="true"><i></i></div>
+    ${landScenes().map((sc, i) => `<article class="scene ${i % 2 ? 'flip' : ''}"><span class="stdot" aria-hidden="true"></span>
+      <div class="stx"><span class="stwhen">${sc[0]}</span><h3>${sc[1]}</h3><p>${sc[2]}</p></div>
+      <div class="stv" aria-hidden="true">${sc[3]}</div></article>`).join('')}</div>
+  </section>
   <section class="lpriv" id="privacy"><span class="lpi">${ic('lock')}</span><div><h2>Your network, your Claude.</h2>
     <p>LinkUp has no servers of its own. Your contacts and notes are saved in a private space in your own Claude account, and nobody else who uses LinkUp can see them, including the person who made it. The AI features run on your own Claude. Backups are a file you download and keep.</p></div></section>
+  <section class="ctaband"><h2>Your network is already there.</h2><p>Start with the people you already know. It's free, private, and runs on your own Claude.</p>
+    <div class="launch">${own}<button class="btn lg" data-act="sample">Try the demo</button></div></section>
   <footer class="lfoot"><span class="brand">${MARK}<span>LinkUp</span></span><span class="mute sm">${TAGLINE} Free and open source.</span><a class="mute sm" href="${GH_URL}" target="_blank" rel="noopener">GitHub</a></footer>
   </div>`;
 }
@@ -1560,15 +1615,18 @@ function render(scroll) {
   const y = W.scrollY; app.className = (S.loaded || !S.db) && ['setup', 'keep'].includes(S.view) ? '' : 'shell'; app.innerHTML = html;
   if (keep) { const el = D.getElementById(keep.id); if (el) { el.focus(); try { el.setSelectionRange(keep.s, keep.e); } catch (e) {} } }
   if (scroll) W.scrollTo(0, 0); else W.scrollTo(0, y);
+  if (D.querySelector('.land')) landFx(); else if (S.landOff) S.landOff();
+  const ptab = D.querySelector('.pstages .on'); if (ptab) ptab.parentElement.scrollLeft = Math.max(0, ptab.offsetLeft - ptab.parentElement.offsetLeft - 16);
   D.title = { today: 'Today', people: 'People', groups: 'Groups', pipeline: 'Pipeline', person: (S.byId.get(S.arg) || {}).name || 'Person', goal: 'Your goal', settings: 'Settings', setup: 'Welcome', coffee: 'Coffee chat' }[S.view] + ' · LinkUp';
 }
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
+  if (d.pstage != null) { S.pstage = +d.pstage; render(); const b = $(`[data-pstage="${d.pstage}"]`); if (b) b.focus(); return; }
   if (d.ftab) { S.ftab = d.ftab; S.snzOpen = null; render(); const b = $(`[data-ftab="${d.ftab}"]`); if (b) b.focus(); return; }
   if (d.pf) { S.pf.f = d.pf; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; return; }
   if (d.scrollto) { const el = D.getElementById(d.scrollto); if (el) el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' }); return; }
@@ -1638,6 +1696,7 @@ D.addEventListener('click', e => {
   else if (a === 'install') { if (S.desk && S.deskState === 'installed' && S.desk.install.open) S.desk.install.open(); else if (S.desk) S.desk.install.request().then(async () => { try { S.deskState = await S.desk.install.state(); } catch (e) {} if (S.deskState === 'installed') saveCfg({ kept: 'done' }); render(); }).catch(() => {}); }
   else if (a === 'kept') saveCfg({ kept: t.classList.contains('btn') ? 'done' : (C().kept === 'done' ? 'done' : 'skipped') });
   else if (a === 'keephide') saveCfg({ keepHide: true });
+  else if (a === 'weekopen') { S.wkOpen = !S.wkOpen; render(); }
   else if (a === 'weekhide') { try { localStorage.setItem('linkup-weekly', d.wk || ''); } catch (er) {} render(); }
   else if (a === 'copylink') navigator.clipboard.writeText(APP_URL).then(() => toast('Link copied. Open it in the Claude desktop app.'), () => toast(APP_URL));
   else if (a === 'draft') draftMsg(d.id);
@@ -1833,7 +1892,16 @@ function snoozeTo(id, date) {
   savePerson(id, { next: date, snz: date });
   toast(`${x.first || 'They'}'ll be back ${date === addDays(today(), 1) ? 'tomorrow' : fmtD(date)}.`);
 }
-['change', 'input'].forEach(ev => D.addEventListener(ev, e => { const t = e.target; if (t && t.dataset && t.dataset.snzpick && /^\d{4}-\d\d-\d\d$/.test(t.value) && S.snzOpen) snoozeTo(t.dataset.snzpick, t.value); }));
+// Typing a date reports partial years as you go (0002, 0020, 0202, 2027), and the iPhone wheel fires while it turns.
+// So only a whole date from tomorrow to two years out snoozes; a date in the past says so and waits.
+D.addEventListener('change', e => {
+  const t = e.target; if (!t || !t.dataset || !t.dataset.snzpick || !S.snzOpen) return;
+  const v = t.value, hint = t.closest('.snzpick') && t.closest('.snzpick').querySelector('.snzhint'), say = m => { if (hint) hint.textContent = m; };
+  if (!/^\d{4}-\d\d-\d\d$/.test(v) || +v.slice(0, 4) < new Date().getFullYear()) { say(''); return; }
+  if (v < addDays(today(), 1)) { say('Pick a date after today.'); return; }
+  if (v > addDays(today(), 730)) { say('Pick a date in the next two years.'); return; }
+  snoozeTo(t.dataset.snzpick, v);
+});
 D.addEventListener('click', e => { if (S.snzOpen && !e.target.closest('.snzwrap')) { S.snzOpen = null; render(); } });
 D.addEventListener('keydown', e => { if (e.key === 'Escape' && S.snzOpen) { S.snzOpen = null; render(); } });
 
