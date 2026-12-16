@@ -77,7 +77,7 @@ You need a free or paid Claude account.
 1. Open **[LinkUp](https://claude.ai/artifact/5kWmMTtgJepu97o4R1vuxF)** and sign in to Claude.
 2. Click the **⋯** next to "LinkUp" at the top left, then **Duplicate**. This makes your own private copy. The shared link is read-only, so nothing you type there is saved.
 3. Follow the setup. It walks you through getting your LinkedIn file. LinkedIn emails it to you; the second, larger email is the one with your connections.
-4. **Keep it one click away.** In the [Claude desktop app](https://claude.ai/download), open your LinkUp and choose **Install** in its setup screen or Settings. It becomes its own app. Pin it to your taskbar or Dock.
+4. **Keep it one click away.** In the [Claude desktop app](https://claude.ai/download), open your LinkUp and choose **Install** from the reminder on Today or in Settings. It becomes its own app. Pin it to your taskbar or Dock.
 
 Want to look around first? Click **Try with sample people** on the first screen.
 

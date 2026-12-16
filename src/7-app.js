@@ -80,7 +80,7 @@ D.addEventListener('click', e => {
   else if (a === 'rewho') { S.log.id = null; rLog(); }
   else if (a === 'mic') { if (!S.dict) return; S.log.text = ($('#lt') || {}).value || ''; if (S.listening) S.dict.stop().catch(() => {}); else S.dict.start().catch(err => { if (err && err.code === 'not_granted') { S.dict = null; rLog(); } else toast("Couldn't start the microphone."); }); }
   else if (a === 'think') think();
-  else if (a === 'plain') { (async () => { if (S.listening && S.dict) await S.dict.stop().catch(() => {}); const raw = $('#lt').value.trim(); if (!raw) { toast('Say or type a few words first.'); return; } let id = S.log.id; if (!id) { const n = ($('#lwho') || {}).value.trim(); if (!n) { toast('Add who this was with, or use Turn it into next steps.'); return; } const ex = findByName(n); id = ex && ex.name.toLowerCase() === n.toLowerCase() ? ex.id : newId(); if (!ex || id !== ex.id) { S.dbPeople[id] = { ...splitName(n), company: '', position: '', src: 'manual', logs: [] }; rebuild(); } } saveLog(id, { summary: raw, raw, actions: [] }); closeOv(); toast('Saved to the timeline.'); go(S.view === 'coffee' && S.arg === id ? `#coffee/${id}/debrief` : '#p/' + id); })(); }
+  else if (a === 'plain') { (async () => { if (S.listening && S.dict) await S.dict.stop().catch(() => {}); const raw = $('#lt').value.trim(); if (!raw) { toast('Say or type a few words first.'); return; } let id = S.log.id; if (!id) { const n = ($('#lwho') || {}).value.trim(); if (!n) { toast('Add who this was with, or use Turn it into next steps.'); return; } const ex = findByName(n); id = ex && ex.name.toLowerCase() === n.toLowerCase() ? ex.id : newId(); if (!ex || id !== ex.id) { S.dbPeople[id] = { ...splitName(n), company: '', position: '', src: 'manual', logs: [] }; rebuild(); } } saveLog(id, { summary: raw, raw, actions: [] }); closeOv(); spaceTip(); toast('Saved to the timeline.'); go(S.view === 'coffee' && S.arg === id ? `#coffee/${id}/debrief` : '#p/' + id); })(); }
   else if (a === 'saveres') saveRes();
   else if (a === 'reedit') { S.log.res = null; rLog(); }
   else if (a === 'ask') openAsk();
@@ -102,6 +102,7 @@ D.addEventListener('click', e => {
   else if (a === 'install') { if (S.desk && S.deskState === 'installed' && S.desk.install.open) S.desk.install.open(); else if (S.desk) S.desk.install.request().then(async () => { try { S.deskState = await S.desk.install.state(); } catch (e) {} if (S.deskState === 'installed') saveCfg({ kept: 'done' }); render(); }).catch(() => {}); }
   else if (a === 'kept') saveCfg({ kept: t.classList.contains('btn') ? 'done' : (C().kept === 'done' ? 'done' : 'skipped') });
   else if (a === 'keephide') saveCfg({ keepHide: true });
+  else if (a === 'weekhide') { try { localStorage.setItem('linkup-weekly', d.wk || ''); } catch (er) {} render(); }
   else if (a === 'copylink') navigator.clipboard.writeText(APP_URL).then(() => toast('Link copied. Open it in the Claude desktop app.'), () => toast(APP_URL));
   else if (a === 'draft') draftMsg(d.id);
   else if (a === 'plan') buildPlan(d.id);
@@ -139,6 +140,12 @@ D.addEventListener('click', e => {
   else if (a === 'goalnext') { saveGoalInput(); saveCfg({ setup: true }); }
   else if (a === 'finishsetup') { saveGoalInput(); saveCfg({ setup: true }); }
 });
+// after the first chat you log on a computer, mention the shortcut once
+function spaceTip() {
+  if (TOUCH || PHONE) return;
+  try { if (localStorage.getItem('linkup-tip-space')) return; localStorage.setItem('linkup-tip-space', '1'); } catch (e) { return; }
+  setTimeout(() => toast('Tip: press Space anywhere in LinkUp to log your next chat.'), 3700);
+}
 function syncAdd() { if (!S.add || S.add.mode !== 'form') return; const f = S.add.f || (S.add.f = {}); const g = id => ($('#' + id) || {}).value; f.name = g('afName') ?? f.name; f.role = g('afRole') ?? f.role; f.company = g('afCo') ?? f.company; f.url = g('afUrl') ?? f.url; f.why = g('afWhy') ?? f.why; }
 function saveGoalInput() { const i = $('#gGoal'); if (i && i.value.trim() && i.value.trim() !== C().goal) saveCfg({ goal: i.value.trim() }); }
 
@@ -180,7 +187,7 @@ D.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.ov) { closeOv(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S.ov && S.ov !== 'ask') { toast('Finish or close this first, then ask.'); return; } openAsk(); return; }
   if (typing || S.ov) return;
-  if (e.key === ' ' && S.view !== 'setup' && !(e.target && e.target.closest && e.target.closest('button,a,select,summary,[role=button]'))) { e.preventDefault(); openLog(S.view === 'person' ? S.arg : null); }
+  if (e.key === ' ' && S.view !== 'setup' && !(e.target && e.target.closest && e.target.closest('button,a,select,summary,[role=button]'))) { e.preventDefault(); try { localStorage.setItem('linkup-tip-space', '1'); } catch (er) {} openLog(S.view === 'person' ? S.arg : null); }
   else if (e.key === '/' && S.view === 'people') { e.preventDefault(); const q = $('#pq'); if (q) q.focus(); }
 });
 D.addEventListener('paste', e => { if (S.ov !== 'add') return; const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); readShot(it.getAsFile()); } });

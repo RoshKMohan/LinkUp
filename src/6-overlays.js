@@ -114,7 +114,7 @@ function saveRes() {
   const x = S.byId.get(id);
   if (r.about && Object.keys(r.about).length) { const base = (S.people[id] || {}).about || {}; const merged = { ...base }; Object.entries(r.about).forEach(([k, v]) => { if (!base[k]) merged[k] = v; else if (!base[k].toLowerCase().includes(v.toLowerCase())) merged[k] = base[k] + '. ' + v; }); savePerson(id, { about: merged }, true); }
   saveLog(id, { summary: $('#rs').value.trim() || L.text, raw: L.text, actions, mentions: r.mentions.map(m => m.name) }, { next, stage, advice: [...advice, ...(cur.advice || [])].slice(0, 12), groups: [...new Set([...(cur.groups || []), ...gids])] });
-  closeOv(); toast(next ? `Saved. Follow up with ${x ? x.first || x.name : 'them'} ${/^(Today|Tomorrow)$/.test(when(next)) ? when(next).toLowerCase() : 'on ' + when(next)}.` : 'Saved to the timeline.');
+  closeOv(); spaceTip(); toast(next ? `Saved. Follow up with ${x ? x.first || x.name : 'them'} ${/^(Today|Tomorrow)$/.test(when(next)) ? when(next).toLowerCase() : 'on ' + when(next)}.` : 'Saved to the timeline.');
   if (S.view === 'coffee' && S.arg === id) go(`#coffee/${id}/debrief`); else if (S.view !== 'person' && S.view !== 'setup') go('#p/' + id);
 }
 function addMention(i) {

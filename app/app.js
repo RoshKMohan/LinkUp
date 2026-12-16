@@ -144,6 +144,7 @@ function rebuild() {
     return o;
   });
   S.byId = new Map(S.all.map(x => [x.id, x]));
+  S.gcol = {}; S.gname = {}; c.groups.forEach((g, i) => { S.gcol[g.id] = GCOL[i % GCOL.length]; S.gname[g.id] = g.name; });
 }
 
 /* storage */
@@ -188,7 +189,8 @@ function confirmBox(title, body, ok, danger) {
 /* avatar + warmth */
 const TINTS = ['--t1', '--t2', '--t3', '--t4', '--t5'];
 const ini = x => (((x.first || '')[0] || '') + ((x.last || '')[0] || '') || (x.name || '?')[0] || '?').toUpperCase();
-const av = (x, cls = '') => `<span class="av ${cls} ${x.warm >= 5 ? 'warm' : ''}" style="background:var(${TINTS[hash(x.id) % 5]})" aria-hidden="true">${esc(ini(x))}</span>`;
+const avg = x => (x.groups || []).find(g => S.gcol && S.gcol[g]);
+const av = (x, cls = '') => { const g = avg(x); return `<span class="av ${cls} ${x.warm >= 5 ? 'warm' : ''}" style="background:${g ? `color-mix(in srgb,${S.gcol[g]} 22%,var(--panel))` : 'var(--t4)'}" ${g ? `title="${esc(S.gname[g])}"` : ''} aria-hidden="true">${esc(ini(x))}</span>`; };
 const WORDS = ['No warmth yet', 'Cold', 'Cool', 'Warm', 'Close', 'Very close'];
 function bars(w) {
   if (!w) return `<span class="warm-bars" role="img" aria-label="${WORDS[0]}"><i style="width:20px;height:2px;background:var(--faint)"></i></span>`;
@@ -391,7 +393,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.2.1', RELEASED = 'December 2026';
+const VERSION = '1.2.2', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
@@ -568,6 +570,18 @@ function vToday() {
   const ftabs = [['due', nowN || !due.length ? 'Due now' : 'Due soon', due.length], ['up', 'Upcoming', later.length], ['done', 'Completed', doneL.length]];
   const headline = nowN ? `${nowN === 1 ? '1 person needs' : nowN + ' people need'} you today` : due.length ? `You're clear today. <span class="soft">${due.length === 1 ? 'One follow-up' : due.length + ' follow-ups'} coming up.</span>` : start ? (!start0 ? `You're caught up. <span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in. <span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up. <span class="soft">Here's where to start.</span>`) : `You're caught up. <span class="soft">Nice work.</span>`;
   const co = list(c.companies);
+  // Friday to Sunday: a short look back at the week, hidden until next week once dismissed
+  const weekly = () => {
+    const dow = new Date().getDay(); let hid = ''; try { hid = localStorage.getItem('linkup-weekly') || ''; } catch (e) {}
+    if (![5, 6, 0].includes(dow) || hid === wk || S.viewOnly) return '';
+    const talked = A.filter(x => x.logs.some(l => l.date >= wk)).length, moved = A.filter(x => c.stages.includes(x.stage) && x.stageAt && x.stageAt >= wk).length;
+    const rh = c.rhythm || 90, cooling = A.filter(x => x.warm >= 3 && x.lc && daysBetween(x.lc, t) > rh - 21 && !(x.next && x.next >= t)).sort((a, b) => b.warm - a.warm).slice(0, 3);
+    const one = (n, w, p) => `<span><b>${num(n)}</b>${n === 1 ? w : p}</span>`;
+    return `<section class="card weekly" aria-label="Your week"><div class="wkh"><span class="wkl">${ic('cal')}Your week, ${esc(fmtD(wk))} to ${esc(fmtD(addDays(wk, 6)))}</span><button class="ib sm ghost" data-act="weekhide" data-wk="${esc(wk)}" aria-label="Hide until next week" title="Hide until next week">${ic('x')}</button></div>
+      <h2 class="wkt">${chats >= goalN ? `Goal hit. <span class="soft">${plural(chats, 'coffee chat')} this week.</span>` : chats ? `${plural(chats, 'coffee chat')} this week. <span class="soft">${goalN - chats} short of your goal.</span>` : `A quiet week. <span class="soft">One chat next week gets you moving.</span>`}</h2>
+      <div class="wks">${one(chats, 'coffee chat', 'coffee chats')}${one(talked, 'person you talked to', 'people you talked to')}${one(moved, 'moved forward', 'moved forward')}${one(doneL.length, 'follow-up checked off', 'follow-ups checked off')}</div>
+      ${cooling.length ? `<p class="wkq">${ic('clock')}<span>Going quiet: ${cooling.map(x => `<a href="#coffee/${esc(x.id)}/reach">${esc(x.name)}</a>`).join(', ')}. A quick hello keeps them warm.</span></p>` : ''}</section>`;
+  };
   return `<main>
   ${updBanner()}
   <div class="hero">
@@ -577,6 +591,7 @@ function vToday() {
     ${S.viewOnly ? '' : `<div class="row ha"><button class="btn" data-act="add">${ic('plus')}Add a person</button><button class="btn pri" data-act="log">${ic('mic')}Log a chat</button></div>`}
   </div>
   ${!c.sample && c.kept !== 'done' && !c.keepHide && !S.inApp && S.deskState !== 'installed' ? `<div class="card row" style="margin:0 0 20px;padding:14px 18px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic(PHONE ? 'phone' : 'desk')}</span><span class="grow stack" style="min-width:200px"><span style="font-weight:500">Keep LinkUp one click away</span><span class="mute sm">${PHONE ? 'Add it to your home screen.' : 'Install it as a desktop app, or bookmark this page.'}</span></span><a class="btn sm" href="#keep">Show me how</a><button class="ib sm" data-act="keephide" aria-label="Dismiss">${ic('x')}</button></div>` : ''}
+  ${weekly()}
   <div class="stats">
     <a class="stat" href="#people" data-pf="fit"><span class="sl">${ic('target')}Fit your goal</span><b>${num(fitN)}</b><span class="ss">${fitN ? `${num(reached)} reached so far` : 'Set your goal to find them'}</span>
       <span class="sbar" aria-hidden="true"><i style="width:${fitN ? Math.round(reached / fitN * 100) : 0}%"></i></span></a>
@@ -719,7 +734,7 @@ function vGroups() {
   ${gs.map(({ g, ppl, warm, pulse, alert }, i) => `<div class="gwrap rv" style="animation-delay:${(.1 + i * .07).toFixed(2)}s"><span class="e2"></span><span class="e1"></span>
     <a class="gcard" href="#people" data-gopen="${esc(g.id)}">
       <span class="row" style="gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:${gcol(g.id)}"></span><span class="grow ellip" style="font-size:18px;font-weight:500;letter-spacing:-.01em">${esc(g.name)}</span><span class="faint">${ppl.length}</span></span>
-      <span class="faces" aria-hidden="true">${ppl.slice(0, 4).map(x => `<span class="av" style="background:var(${TINTS[hash(x.id) % 5]})">${esc(ini(x))}</span>`).join('')}${ppl.length > 4 ? `<span class="av" style="background:var(--track);color:var(--mute)">+${ppl.length - 4}</span>` : ''}${!ppl.length ? '<span class="mute sm" style="align-self:center">No one yet</span>' : ''}</span>
+      <span class="faces" aria-hidden="true">${ppl.slice(0, 4).map(x => av(x)).join('')}${ppl.length > 4 ? `<span class="av" style="background:var(--track);color:var(--mute)">+${ppl.length - 4}</span>` : ''}${!ppl.length ? '<span class="mute sm" style="align-self:center">No one yet</span>' : ''}</span>
       <span class="row" style="gap:3px;height:4px;margin-top:18px" role="img" aria-label="${warm} of ${ppl.length} are warm"><span style="flex:${warm || .01};height:4px;border-radius:2px;background:${alert && i === 0 ? 'var(--acc)' : alert ? 'var(--ink)' : 'var(--rule)'}"></span><span style="flex:${Math.max(ppl.length - warm, .01)};height:4px;border-radius:2px;background:var(--track)"></span></span>
       <span class="row" style="justify-content:space-between;gap:10px;margin-top:14px"><span style="color:${alert && i === 0 ? 'var(--acc)' : alert ? 'var(--ink)' : 'var(--mute)'};font-weight:${alert ? 500 : 400}">${esc(pulse)}</span></span>
     </a></div>`).join('')}
@@ -906,13 +921,13 @@ function vSetup(step) {
     <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:30px"><span class="mute" style="margin-right:6px">Popular picks</span>${picks.map(p => `<button class="chip ${have.includes(p.toLowerCase()) ? 'on' : ''}" data-pickco="${p}">${p}</button>`).join('')}<form id="addCo2" style="display:inline-flex"><input id="coIn2" placeholder="+ Add your own" style="border:0;outline:0;border-radius:999px;background:var(--track);padding:9px 16px;width:160px"></form></div>
     <div class="card pad" style="margin-top:44px"><p class="mute" style="margin-bottom:14px">${inNet ? 'LinkUp will look for' : 'When your network arrives, LinkUp will look for'}</p><div class="row" style="gap:12px;flex-wrap:wrap">
       ${[['01', have.length ? 'Anyone at ' + list(c.companies).slice(0, 2).join(' or ') : 'Anyone at your companies', 'Dream companies shown first', true], ['02', S.cfg && S.cfg.goal ? 'People in ' + S.cfg.goal + ', anywhere' : 'People in your target role', 'The role you want, at any company'], ['03', 'Recruiters at those companies', 'Often the fastest way in']].map(([n, t, s, a]) => `<div class="row" style="flex:1 1 240px;padding:14px;border-radius:16px;background:var(--well)"><span class="av s" style="border-radius:10px;font-weight:600;background:var(--track);color:var(--ink)">${n}</span><span class="stack"><span style="font-weight:500">${esc(t)}</span><span class="mute sm">${s}</span></span></div>`).join('')}</div></div>
-    <div class="row" style="justify-content:space-between;margin-top:40px;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${inNet ? ic('target') + 'You can change this any time from Your goal.' : ic('clock') + 'Use LinkedIn\'s second email. The first, quick file has no connections.'}</span><a class="btn pri" href="${inNet ? (c.kept ? esc(S.after || '#today') : '#keep') : '#setup/4'}" data-act="${inNet ? 'goalnext' : 'savegoal'}" data-need="1">${inNet ? 'Show me my people →' : 'Next →'}</a></div></div></div>`; }
+    <div class="row" style="justify-content:space-between;margin-top:40px;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${inNet ? ic('target') + 'You can change this any time from Your goal.' : ic('clock') + 'Use LinkedIn\'s second email. The first, quick file has no connections.'}</span><a class="btn pri" href="${inNet ? esc(S.after || '#today') : '#setup/4'}" data-act="${inNet ? 'goalnext' : 'savegoal'}" data-need="1">${inNet ? 'Show me my people →' : 'Next →'}</a></div></div></div>`; }
   if (step === 4) return `<div class="setup">${bar(4)}<div class="body" style="text-align:center;align-items:center"><p class="mute">No need to wait for LinkedIn</p><h1 class="h2" style="font-size:56px;margin-top:12px">Who have you met lately?</h1><p class="mute" style="font-size:18px;margin-top:14px">Add two or three people now. LinkUp is useful from today.</p>
     <div class="row" style="gap:16px;margin-top:48px;flex-wrap:wrap;justify-content:center">
       <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="log"><span class="listen" style="width:64px;height:64px">${ic(S.dict ? 'mic' : 'edit')}</span><span style="font-size:18px;font-weight:500">${S.dict ? 'Say it' : 'Tell LinkUp'}</span><span class="mute">"Coffee with Marcus Bell, PM at Microsoft..."</span></button>
       <button class="card pad stack" style="align-items:center;gap:14px;width:340px;min-height:220px;justify-content:center" data-act="add"><span class="ib round" style="width:64px;height:64px">${ic('image')}</span><span style="font-size:18px;font-weight:500">${TOUCH ? 'Add a screenshot' : 'Drop a screenshot'}</span><span class="mute">Of their LinkedIn profile</span></button></div>
     ${S.all.filter(x => x.src !== 'li').slice(0, 3).map(x => `<div class="row" style="margin-top:14px;width:680px;max-width:100%;padding:12px 16px;border-radius:16px;background:var(--well);text-align:left">${av(x, 'xs')}<span class="grow"><b style="font-weight:500">${esc(x.name)}</b> <span class="mute">${esc(roleLine(x))}</span></span>${x.fit ? '<span class="sm" style="font-weight:500">Fits your goal</span>' : ''}</div>`).join('')}
-    <div class="row" style="justify-content:space-between;margin-top:48px;width:100%;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${ic('mail')}Your full network joins when LinkedIn's email arrives.</span><a class="btn pri" href="${c.kept ? '#today' : '#keep'}" data-act="finishsetup">Go to Today →</a></div></div></div>`;
+    <div class="row" style="justify-content:space-between;margin-top:48px;width:100%;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${ic('mail')}Your full network joins when LinkedIn's email arrives.</span><a class="btn pri" href="#today" data-act="finishsetup">Go to Today →</a></div></div></div>`;
   return `<div class="setup">${bar(5)}<div class="body" style="text-align:center;align-items:center">${S.importing ? `${bonsai(200)}<h1 class="h2" style="margin-top:24px">Mapping your network…</h1><p class="mute" style="margin-top:10px">${num(S.importing.total)} connections</p>` : `
     <p class="acc">${S.all.length || c.requested ? "Welcome back. LinkedIn's email has arrived?" : "LinkedIn's email has arrived?"}</p><h1 class="h2" style="font-size:56px;margin-top:12px">Drop your file here.</h1>
     <button class="drop" data-act="import" style="width:640px;max-width:100%;margin-top:40px;min-height:290px"><span class="ib" style="width:72px;height:88px;border-radius:12px;position:relative">${ic('zip')}<span class="pill acc" style="position:absolute;bottom:10px">ZIP</span></span><span style="font-size:18px;font-weight:500;margin-top:18px">Drop it, or <span class="acc">choose a file</span></span><span class="mute">The zip from LinkedIn works. No need to unzip.</span></button>
@@ -1116,8 +1131,22 @@ function recentCard(x, cc) {
     <div class="row" style="gap:12px;margin-top:14px;padding-top:14px;border-top:1px solid var(--line);flex-wrap:wrap"><span class="faint sm">Added ${esc(fmtD(r.at))}</span><button class="btn sm" data-act="recentmore" data-id="${esc(x.id)}" style="margin-left:auto">Add more</button><button class="btn sm" data-act="recentclear" data-id="${esc(x.id)}">Clear</button></div>` : '';
   return `<section class="card pad" style="margin-top:36px" aria-label="What they've been up to"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 class="h3">What ${esc(x.first || x.name)}'s been up to</h2>${r && !edit ? '' : '<span class="faint sm">From the web, found by you</span>'}</div>${show}${edit ? form : ''}</section>`;
 }
+// In the demo, Marcus's game plan and thank-you note and Dana's nudge are ready, so trying LinkUp shows the coffee chat coach at its best.
+// They live in the page like any draft; Draft it, Redo plan and Write it again still ask Claude.
+const DEMO_CC = {
+  'Marcus Bell': {
+    plan: { facts: ['Group PM on Copilot at Microsoft, after years on Azure product teams', 'Moved into product from consulting at Accenture', 'Georgia Tech MBA who mentors first-gen students'],
+      common: ['You both moved from a business role into product', 'Georgia Tech MBA'],
+      story: "Before my MBA I spent five years in operations, where I kept ending up in product meetings because I knew our customers best. Now I'm going after AI product roles, starting with tools people use every day, which is exactly what Copilot is.",
+      questions: [{ q: 'What did you have to unlearn moving from consulting into product?', why: 'He made the same switch you are making' }, { q: 'What separates the PMs who thrive on the Copilot team?', why: 'Tells you what to show in interviews' }, { q: 'Who else should I talk to on the team?', why: 'Opens the next door' }],
+      ask: 'Would you be open to introducing me to Sam Torres on the Copilot team?' },
+    thanks: "Thanks so much for the time today, Marcus. Your advice to lead every resume bullet with a metric already changed how I'm writing mine, and I really appreciate the offer to connect me with Sam. I'll send a short note you can forward this week."
+  },
+  'Dana Okafor': { draft: "Hi Dana, I hope your week is going well. When we met at TechForward you mentioned NVIDIA might open more summer product internships in the new year. Has anything changed? I'd love to know the best time to apply, and I'm happy to send my resume whenever it's useful.\n\nThanks!" }
+};
 function vCoffee(id, stage) {
   const x = S.byId.get(id); if (!x) return vPerson(id);
+  if (C().sample && x.sample && DEMO_CC[x.name] && !(S.demoSeeded || (S.demoSeeded = {}))[x.id]) { S.demoSeeded[x.id] = 1; S.cc[x.id] = { ...JSON.parse(JSON.stringify(DEMO_CC[x.name])), ...(S.cc[x.id] || {}) }; }
   const cur = Math.max(0, COFFEE.indexOf(stage)); const st = COFFEE[cur];
   const tracker = `<div class="seg" role="list" aria-label="Coffee chat stages" style="border-radius:999px">${CNAMES.map((n, i) => `<a role="listitem" href="#coffee/${esc(x.id)}/${COFFEE[i]}" class="${i === cur ? 'on' : ''}" style="border-radius:999px;display:flex;align-items:center;gap:7px" ${i === cur ? 'aria-current="step"' : ''}><span style="width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-size:11px;background:${i === cur ? 'var(--acc)' : i < cur ? 'var(--accSoft)' : 'var(--track)'};color:${i === cur ? 'var(--accInk)' : i < cur ? 'var(--acc)' : 'var(--faint)'}">${i < cur ? '✓' : i + 1}</span>${n}</a>`).join('')}</div>`;
   const top = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:16px"><a href="#p/${esc(x.id)}" class="row mute" style="gap:6px;text-decoration:none">${ic('left')}${esc(x.name)}</a>${tracker}</div>`;
@@ -1164,7 +1193,7 @@ function vCoffee(id, stage) {
       ${x.advice.length ? `<section class="card pad"><div class="row" style="justify-content:space-between"><h2 class="h3">Advice to act on</h2><span class="mute sm">Kept on ${esc(x.first)}'s page</span></div>${x.advice.map((a, i) => `<div class="row" style="padding:12px 0;border-top:${i ? '1px solid var(--line)' : 'none'};margin-top:${i ? 0 : 10}px"><button class="check ${a.done ? 'on' : ''}" data-advice="${esc(x.id)}:${i}" aria-label="Done: ${esc(a.text)}">${ic('check')}</button><span class="grow" style="${a.done ? 'text-decoration:line-through;color:var(--faint)' : ''}">${esc(a.text)}</span></div>`).join('')}</section>` : ''}
       ${S.all.filter(y => y.from === x.name).slice(0, 3).map(y => `<a class="card pad row" href="#p/${esc(y.id)}" style="text-decoration:none">${av(y)}<span class="grow"><b style="font-weight:500">${esc(y.name)}</b> <span class="mute">· ${esc(roleLine(y))}</span><span class="mute" style="display:block">${esc(x.first)} sent you. LinkUp remembers.</span></span></a>`).join('')}</div>
       <div class="colSide" style="flex-basis:420px"><section class="pad" style="border-radius:24px;background:var(--panel);box-shadow:inset 0 0 0 1.5px var(--acc),0 18px 40px -16px var(--accGlow)"><div class="row" style="justify-content:space-between"><h2 class="cap" style="color:var(--acc)">Thank-you note</h2><span class="mute small">Send today</span></div>
-        ${cc.thanks ? `<textarea id="draftTxt" class="note" style="margin-top:12px;min-height:150px">${esc(cc.thanks)}</textarea><div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" data-act="copydraft">Copy note</button></div>` : `<p class="mute" style="margin-top:12px">${cc.busy ? 'Writing…' : 'A short note that mentions something specific they said.'}</p>${cc.busy ? '' : `<button class="btn pri" style="margin-top:14px" data-act="thanks" data-id="${esc(x.id)}" ${S.sample ? '' : 'disabled'}>Write it</button>`}`}</section>
+        ${cc.thanks ? `<textarea id="draftTxt" class="note" style="margin-top:12px;min-height:150px">${esc(cc.thanks)}</textarea><div class="row" style="margin-top:14px;gap:8px"><button class="btn pri" data-act="copydraft">Copy note</button><button class="btn" data-act="thanks" data-id="${esc(x.id)}" ${S.sample && !cc.busy ? '' : 'disabled'}>${cc.busy ? 'Writing…' : 'Write another'}</button></div>` : `<p class="mute" style="margin-top:12px">${cc.busy ? 'Writing…' : 'A short note that mentions something specific they said.'}</p>${cc.busy ? '' : `<button class="btn pri" style="margin-top:14px" data-act="thanks" data-id="${esc(x.id)}" ${S.sample ? '' : 'disabled'}>Write it</button>`}`}</section>
       <section class="card pad"><h2 class="h3">Next steps</h2>${x.open.slice(0, 4).map((a, i) => `<div class="row" style="padding:11px 0;border-top:${i ? '1px solid var(--line)' : 'none'}"><span style="width:8px;height:8px;border-radius:50%;background:${i ? 'var(--faint)' : 'var(--ink)'}"></span><span class="grow">${esc(a.text)}</span><span class="mute sm">${esc(when(a.due))}</span></div>`).join('') || '<p class="mute" style="margin-top:8px">No open steps.</p>'}</section></div></div>`
     : `<div class="card pad" style="margin-top:36px;text-align:center;padding:48px"><button class="listen" data-act="logp" data-id="${esc(x.id)}" aria-label="Log the chat">${ic('mic')}</button><p class="mute" style="margin-top:16px;font-size:17px">Tap and talk for 30 seconds. LinkUp turns it into a summary, advice, next steps and new people.</p></div>`}`;
   }
@@ -1345,7 +1374,7 @@ function saveRes() {
   const x = S.byId.get(id);
   if (r.about && Object.keys(r.about).length) { const base = (S.people[id] || {}).about || {}; const merged = { ...base }; Object.entries(r.about).forEach(([k, v]) => { if (!base[k]) merged[k] = v; else if (!base[k].toLowerCase().includes(v.toLowerCase())) merged[k] = base[k] + '. ' + v; }); savePerson(id, { about: merged }, true); }
   saveLog(id, { summary: $('#rs').value.trim() || L.text, raw: L.text, actions, mentions: r.mentions.map(m => m.name) }, { next, stage, advice: [...advice, ...(cur.advice || [])].slice(0, 12), groups: [...new Set([...(cur.groups || []), ...gids])] });
-  closeOv(); toast(next ? `Saved. Follow up with ${x ? x.first || x.name : 'them'} ${/^(Today|Tomorrow)$/.test(when(next)) ? when(next).toLowerCase() : 'on ' + when(next)}.` : 'Saved to the timeline.');
+  closeOv(); spaceTip(); toast(next ? `Saved. Follow up with ${x ? x.first || x.name : 'them'} ${/^(Today|Tomorrow)$/.test(when(next)) ? when(next).toLowerCase() : 'on ' + when(next)}.` : 'Saved to the timeline.');
   if (S.view === 'coffee' && S.arg === id) go(`#coffee/${id}/debrief`); else if (S.view !== 'person' && S.view !== 'setup') go('#p/' + id);
 }
 function addMention(i) {
@@ -1587,7 +1616,7 @@ D.addEventListener('click', e => {
   else if (a === 'rewho') { S.log.id = null; rLog(); }
   else if (a === 'mic') { if (!S.dict) return; S.log.text = ($('#lt') || {}).value || ''; if (S.listening) S.dict.stop().catch(() => {}); else S.dict.start().catch(err => { if (err && err.code === 'not_granted') { S.dict = null; rLog(); } else toast("Couldn't start the microphone."); }); }
   else if (a === 'think') think();
-  else if (a === 'plain') { (async () => { if (S.listening && S.dict) await S.dict.stop().catch(() => {}); const raw = $('#lt').value.trim(); if (!raw) { toast('Say or type a few words first.'); return; } let id = S.log.id; if (!id) { const n = ($('#lwho') || {}).value.trim(); if (!n) { toast('Add who this was with, or use Turn it into next steps.'); return; } const ex = findByName(n); id = ex && ex.name.toLowerCase() === n.toLowerCase() ? ex.id : newId(); if (!ex || id !== ex.id) { S.dbPeople[id] = { ...splitName(n), company: '', position: '', src: 'manual', logs: [] }; rebuild(); } } saveLog(id, { summary: raw, raw, actions: [] }); closeOv(); toast('Saved to the timeline.'); go(S.view === 'coffee' && S.arg === id ? `#coffee/${id}/debrief` : '#p/' + id); })(); }
+  else if (a === 'plain') { (async () => { if (S.listening && S.dict) await S.dict.stop().catch(() => {}); const raw = $('#lt').value.trim(); if (!raw) { toast('Say or type a few words first.'); return; } let id = S.log.id; if (!id) { const n = ($('#lwho') || {}).value.trim(); if (!n) { toast('Add who this was with, or use Turn it into next steps.'); return; } const ex = findByName(n); id = ex && ex.name.toLowerCase() === n.toLowerCase() ? ex.id : newId(); if (!ex || id !== ex.id) { S.dbPeople[id] = { ...splitName(n), company: '', position: '', src: 'manual', logs: [] }; rebuild(); } } saveLog(id, { summary: raw, raw, actions: [] }); closeOv(); spaceTip(); toast('Saved to the timeline.'); go(S.view === 'coffee' && S.arg === id ? `#coffee/${id}/debrief` : '#p/' + id); })(); }
   else if (a === 'saveres') saveRes();
   else if (a === 'reedit') { S.log.res = null; rLog(); }
   else if (a === 'ask') openAsk();
@@ -1609,6 +1638,7 @@ D.addEventListener('click', e => {
   else if (a === 'install') { if (S.desk && S.deskState === 'installed' && S.desk.install.open) S.desk.install.open(); else if (S.desk) S.desk.install.request().then(async () => { try { S.deskState = await S.desk.install.state(); } catch (e) {} if (S.deskState === 'installed') saveCfg({ kept: 'done' }); render(); }).catch(() => {}); }
   else if (a === 'kept') saveCfg({ kept: t.classList.contains('btn') ? 'done' : (C().kept === 'done' ? 'done' : 'skipped') });
   else if (a === 'keephide') saveCfg({ keepHide: true });
+  else if (a === 'weekhide') { try { localStorage.setItem('linkup-weekly', d.wk || ''); } catch (er) {} render(); }
   else if (a === 'copylink') navigator.clipboard.writeText(APP_URL).then(() => toast('Link copied. Open it in the Claude desktop app.'), () => toast(APP_URL));
   else if (a === 'draft') draftMsg(d.id);
   else if (a === 'plan') buildPlan(d.id);
@@ -1646,6 +1676,12 @@ D.addEventListener('click', e => {
   else if (a === 'goalnext') { saveGoalInput(); saveCfg({ setup: true }); }
   else if (a === 'finishsetup') { saveGoalInput(); saveCfg({ setup: true }); }
 });
+// after the first chat you log on a computer, mention the shortcut once
+function spaceTip() {
+  if (TOUCH || PHONE) return;
+  try { if (localStorage.getItem('linkup-tip-space')) return; localStorage.setItem('linkup-tip-space', '1'); } catch (e) { return; }
+  setTimeout(() => toast('Tip: press Space anywhere in LinkUp to log your next chat.'), 3700);
+}
 function syncAdd() { if (!S.add || S.add.mode !== 'form') return; const f = S.add.f || (S.add.f = {}); const g = id => ($('#' + id) || {}).value; f.name = g('afName') ?? f.name; f.role = g('afRole') ?? f.role; f.company = g('afCo') ?? f.company; f.url = g('afUrl') ?? f.url; f.why = g('afWhy') ?? f.why; }
 function saveGoalInput() { const i = $('#gGoal'); if (i && i.value.trim() && i.value.trim() !== C().goal) saveCfg({ goal: i.value.trim() }); }
 
@@ -1687,7 +1723,7 @@ D.addEventListener('keydown', e => {
   if (e.key === 'Escape' && S.ov) { closeOv(); return; }
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); if (S.ov && S.ov !== 'ask') { toast('Finish or close this first, then ask.'); return; } openAsk(); return; }
   if (typing || S.ov) return;
-  if (e.key === ' ' && S.view !== 'setup' && !(e.target && e.target.closest && e.target.closest('button,a,select,summary,[role=button]'))) { e.preventDefault(); openLog(S.view === 'person' ? S.arg : null); }
+  if (e.key === ' ' && S.view !== 'setup' && !(e.target && e.target.closest && e.target.closest('button,a,select,summary,[role=button]'))) { e.preventDefault(); try { localStorage.setItem('linkup-tip-space', '1'); } catch (er) {} openLog(S.view === 'person' ? S.arg : null); }
   else if (e.key === '/' && S.view === 'people') { e.preventDefault(); const q = $('#pq'); if (q) q.focus(); }
 });
 D.addEventListener('paste', e => { if (S.ov !== 'add') return; const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); readShot(it.getAsFile()); } });

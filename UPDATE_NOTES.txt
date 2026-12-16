@@ -1,1 +1,1 @@
-Polish from a full design and UX review: clearer Today headlines and buttons, a calmer button style, better phone layouts, and friendlier empty screens.
+A ready-to-try demo coffee chat, a weekly review on Fridays, avatar colors that match your groups, a shortcut tip, and a shorter setup.

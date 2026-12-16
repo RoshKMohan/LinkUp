@@ -140,6 +140,7 @@ function rebuild() {
     return o;
   });
   S.byId = new Map(S.all.map(x => [x.id, x]));
+  S.gcol = {}; S.gname = {}; c.groups.forEach((g, i) => { S.gcol[g.id] = GCOL[i % GCOL.length]; S.gname[g.id] = g.name; });
 }
 
 /* storage */
@@ -184,7 +185,8 @@ function confirmBox(title, body, ok, danger) {
 /* avatar + warmth */
 const TINTS = ['--t1', '--t2', '--t3', '--t4', '--t5'];
 const ini = x => (((x.first || '')[0] || '') + ((x.last || '')[0] || '') || (x.name || '?')[0] || '?').toUpperCase();
-const av = (x, cls = '') => `<span class="av ${cls} ${x.warm >= 5 ? 'warm' : ''}" style="background:var(${TINTS[hash(x.id) % 5]})" aria-hidden="true">${esc(ini(x))}</span>`;
+const avg = x => (x.groups || []).find(g => S.gcol && S.gcol[g]);
+const av = (x, cls = '') => { const g = avg(x); return `<span class="av ${cls} ${x.warm >= 5 ? 'warm' : ''}" style="background:${g ? `color-mix(in srgb,${S.gcol[g]} 22%,var(--panel))` : 'var(--t4)'}" ${g ? `title="${esc(S.gname[g])}"` : ''} aria-hidden="true">${esc(ini(x))}</span>`; };
 const WORDS = ['No warmth yet', 'Cold', 'Cool', 'Warm', 'Close', 'Very close'];
 function bars(w) {
   if (!w) return `<span class="warm-bars" role="img" aria-label="${WORDS[0]}"><i style="width:20px;height:2px;background:var(--faint)"></i></span>`;

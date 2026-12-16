@@ -87,6 +87,18 @@ function vToday() {
   const ftabs = [['due', nowN || !due.length ? 'Due now' : 'Due soon', due.length], ['up', 'Upcoming', later.length], ['done', 'Completed', doneL.length]];
   const headline = nowN ? `${nowN === 1 ? '1 person needs' : nowN + ' people need'} you today` : due.length ? `You're clear today. <span class="soft">${due.length === 1 ? 'One follow-up' : due.length + ' follow-ups'} coming up.</span>` : start ? (!start0 ? `You're caught up. <span class="soft">Here's who's next.</span>` : firsts.length && A.length > 20 ? `${num(A.length)} people are in. <span class="soft">Start with ${firsts.length === 1 ? 'this one' : 'these ' + firsts.length}.</span>` : `You're set up. <span class="soft">Here's where to start.</span>`) : `You're caught up. <span class="soft">Nice work.</span>`;
   const co = list(c.companies);
+  // Friday to Sunday: a short look back at the week, hidden until next week once dismissed
+  const weekly = () => {
+    const dow = new Date().getDay(); let hid = ''; try { hid = localStorage.getItem('linkup-weekly') || ''; } catch (e) {}
+    if (![5, 6, 0].includes(dow) || hid === wk || S.viewOnly) return '';
+    const talked = A.filter(x => x.logs.some(l => l.date >= wk)).length, moved = A.filter(x => c.stages.includes(x.stage) && x.stageAt && x.stageAt >= wk).length;
+    const rh = c.rhythm || 90, cooling = A.filter(x => x.warm >= 3 && x.lc && daysBetween(x.lc, t) > rh - 21 && !(x.next && x.next >= t)).sort((a, b) => b.warm - a.warm).slice(0, 3);
+    const one = (n, w, p) => `<span><b>${num(n)}</b>${n === 1 ? w : p}</span>`;
+    return `<section class="card weekly" aria-label="Your week"><div class="wkh"><span class="wkl">${ic('cal')}Your week, ${esc(fmtD(wk))} to ${esc(fmtD(addDays(wk, 6)))}</span><button class="ib sm ghost" data-act="weekhide" data-wk="${esc(wk)}" aria-label="Hide until next week" title="Hide until next week">${ic('x')}</button></div>
+      <h2 class="wkt">${chats >= goalN ? `Goal hit. <span class="soft">${plural(chats, 'coffee chat')} this week.</span>` : chats ? `${plural(chats, 'coffee chat')} this week. <span class="soft">${goalN - chats} short of your goal.</span>` : `A quiet week. <span class="soft">One chat next week gets you moving.</span>`}</h2>
+      <div class="wks">${one(chats, 'coffee chat', 'coffee chats')}${one(talked, 'person you talked to', 'people you talked to')}${one(moved, 'moved forward', 'moved forward')}${one(doneL.length, 'follow-up checked off', 'follow-ups checked off')}</div>
+      ${cooling.length ? `<p class="wkq">${ic('clock')}<span>Going quiet: ${cooling.map(x => `<a href="#coffee/${esc(x.id)}/reach">${esc(x.name)}</a>`).join(', ')}. A quick hello keeps them warm.</span></p>` : ''}</section>`;
+  };
   return `<main>
   ${updBanner()}
   <div class="hero">
@@ -96,6 +108,7 @@ function vToday() {
     ${S.viewOnly ? '' : `<div class="row ha"><button class="btn" data-act="add">${ic('plus')}Add a person</button><button class="btn pri" data-act="log">${ic('mic')}Log a chat</button></div>`}
   </div>
   ${!c.sample && c.kept !== 'done' && !c.keepHide && !S.inApp && S.deskState !== 'installed' ? `<div class="card row" style="margin:0 0 20px;padding:14px 18px;gap:14px;flex-wrap:wrap"><span class="ib" aria-hidden="true">${ic(PHONE ? 'phone' : 'desk')}</span><span class="grow stack" style="min-width:200px"><span style="font-weight:500">Keep LinkUp one click away</span><span class="mute sm">${PHONE ? 'Add it to your home screen.' : 'Install it as a desktop app, or bookmark this page.'}</span></span><a class="btn sm" href="#keep">Show me how</a><button class="ib sm" data-act="keephide" aria-label="Dismiss">${ic('x')}</button></div>` : ''}
+  ${weekly()}
   <div class="stats">
     <a class="stat" href="#people" data-pf="fit"><span class="sl">${ic('target')}Fit your goal</span><b>${num(fitN)}</b><span class="ss">${fitN ? `${num(reached)} reached so far` : 'Set your goal to find them'}</span>
       <span class="sbar" aria-hidden="true"><i style="width:${fitN ? Math.round(reached / fitN * 100) : 0}%"></i></span></a>
@@ -238,7 +251,7 @@ function vGroups() {
   ${gs.map(({ g, ppl, warm, pulse, alert }, i) => `<div class="gwrap rv" style="animation-delay:${(.1 + i * .07).toFixed(2)}s"><span class="e2"></span><span class="e1"></span>
     <a class="gcard" href="#people" data-gopen="${esc(g.id)}">
       <span class="row" style="gap:10px"><span style="width:10px;height:10px;border-radius:3px;background:${gcol(g.id)}"></span><span class="grow ellip" style="font-size:18px;font-weight:500;letter-spacing:-.01em">${esc(g.name)}</span><span class="faint">${ppl.length}</span></span>
-      <span class="faces" aria-hidden="true">${ppl.slice(0, 4).map(x => `<span class="av" style="background:var(${TINTS[hash(x.id) % 5]})">${esc(ini(x))}</span>`).join('')}${ppl.length > 4 ? `<span class="av" style="background:var(--track);color:var(--mute)">+${ppl.length - 4}</span>` : ''}${!ppl.length ? '<span class="mute sm" style="align-self:center">No one yet</span>' : ''}</span>
+      <span class="faces" aria-hidden="true">${ppl.slice(0, 4).map(x => av(x)).join('')}${ppl.length > 4 ? `<span class="av" style="background:var(--track);color:var(--mute)">+${ppl.length - 4}</span>` : ''}${!ppl.length ? '<span class="mute sm" style="align-self:center">No one yet</span>' : ''}</span>
       <span class="row" style="gap:3px;height:4px;margin-top:18px" role="img" aria-label="${warm} of ${ppl.length} are warm"><span style="flex:${warm || .01};height:4px;border-radius:2px;background:${alert && i === 0 ? 'var(--acc)' : alert ? 'var(--ink)' : 'var(--rule)'}"></span><span style="flex:${Math.max(ppl.length - warm, .01)};height:4px;border-radius:2px;background:var(--track)"></span></span>
       <span class="row" style="justify-content:space-between;gap:10px;margin-top:14px"><span style="color:${alert && i === 0 ? 'var(--acc)' : alert ? 'var(--ink)' : 'var(--mute)'};font-weight:${alert ? 500 : 400}">${esc(pulse)}</span></span>
     </a></div>`).join('')}
