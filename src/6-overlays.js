@@ -131,7 +131,7 @@ function find(i, seen) {
   if (i.group) { const g = C().groups.find(g => lc(g.name).includes(lc(i.group))); r = g ? r.filter(x => x.groups.includes(g.id)) : []; }
   if (i.talkedTo) r = r.filter(x => x.logs.length);
   const total = r.length; r = [...r].sort((a, b) => b.warm - a.warm || b.score - a.score).slice(0, 25); r.forEach(x => seen && seen.add(x.id));
-  return { total, people: r.map(x => ({ name: x.name, title: x.position || '', company: x.company || '', stage: x.stage || '', warmth: WORDS[x.warm], lastTalked: x.lc || 'never', introducedBy: x.from || '', fitsGoal: x.fit, why: x.why, lastNote: x.logs[0] ? String(x.logs[0].summary).slice(0, 240) : '' })) };
+  return { total, people: r.map(x => ({ name: x.name, title: x.position || '', company: x.company || '', stage: x.stage || '', warmth: WORDS[x.warm], lastTalked: x.lc || 'never', linkedinMessages: x.msg ? x.msg.n : 0, lastMessaged: x.lm || 'never', theyWroteLast: !!(x.msg && x.msg.w === 'them'), introducedBy: x.from || '', fitsGoal: x.fit, why: x.why, lastNote: x.logs[0] ? String(x.logs[0].summary).slice(0, 240) : '' })) };
 }
 function overview() { const c = C(), A = S.all, m = {}; A.filter(x => x.fit).forEach(x => { if (x.company) m[x.company] = (m[x.company] || 0) + 1; }); const st = {}; A.forEach(x => { if (x.stage) st[x.stage] = (st[x.stage] || 0) + 1; }); return { goal: c.goal, targetCompanies: list(c.companies), total: A.length, fitGoal: A.filter(x => x.fit).length, topCompaniesAmongFits: Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 10), pipeline: st, groups: c.groups.map(g => g.name), dueThisWeek: A.filter(x => x.next && x.next <= addDays(today(), 7)).length }; }
 function openAsk() {

@@ -14,7 +14,7 @@ function vPerson(id) {
       <div class="row" style="gap:8px;flex-wrap:wrap"><label class="field grow">Role<input data-edit="position" value="${esc(x.position || '')}" placeholder="Product Manager"></label><label class="field grow">Company<input data-edit="company" value="${esc(x.company || '')}" placeholder="Microsoft"></label></div>
       <label class="field">LinkedIn profile link<input data-edit="url" value="${esc(x.url || '')}" placeholder="https://www.linkedin.com/in/..."></label>
       <div class="row" style="gap:8px;flex-wrap:wrap;align-items:center"><button class="btn sm pri" data-act="saveedit" data-id="${esc(x.id)}">Save</button><button class="btn sm" data-act="editp" data-id="">Cancel</button><button class="sm" style="margin-left:auto;color:var(--mute);text-decoration:underline;text-underline-offset:4px" data-act="delp" data-id="${esc(x.id)}">Delete ${esc(x.first || 'this person')}</button></div></div>` : `<div style="min-width:0"><div><h1 class="h2" style="display:inline;overflow-wrap:anywhere">${esc(x.name)}</h1><button class="ib" style="display:inline-grid;vertical-align:middle;margin:-6px 0 0 10px" data-act="editp" data-id="${esc(x.id)}" aria-label="Edit ${esc(x.name)}'s details" title="Edit details">${ic('edit')}</button></div><p class="mute" style="margin-top:4px;font-size:17px">${roleLine(x) ? esc(roleLine(x)) : `<button class="mute" style="text-decoration:underline;text-underline-offset:4px" data-act="editp" data-id="${esc(x.id)}">Add their role and company</button>`}</p>
-    <div class="row" style="gap:12px;margin-top:10px;flex-wrap:wrap">${bars(x.warm)}<span class="mute sm">${WORDS[x.warm]}</span><span class="mute sm">Last talked ${esc(ago(x.lc).toLowerCase())}</span>${x.connected ? `<span class="mute sm">Connected ${esc(conWhen(x.connected))}</span>` : ''}${safeUrl(x.url) ? `<a class="sm mute" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">LinkedIn ${ic('out')}</a>` : ''}</div></div>`}</div>
+    <div class="row" style="gap:12px;margin-top:10px;flex-wrap:wrap">${bars(x.warm)}<span class="mute sm">${WORDS[x.warm]}</span><span class="mute sm">Last talked ${esc(ago(x.lc).toLowerCase())}</span>${x.lm ? `<span class="mute sm">Last messaged ${esc(ago(x.lm).toLowerCase())}</span>` : ''}${x.connected ? `<span class="mute sm">Connected ${esc(conWhen(x.connected))}</span>` : ''}${safeUrl(x.url) ? `<a class="sm mute" href="${esc(safeUrl(x.url))}" target="_blank" rel="noopener">LinkedIn ${ic('out')}</a>` : ''}</div></div>`}</div>
     <div class="row" style="gap:8px;flex-wrap:wrap">${x.stage ? '' : `<button class="btn" data-shortlist="${esc(x.id)}">${ic('plus')}Shortlist</button>`}<a class="btn" href="#coffee/${esc(x.id)}/${x.stage === 'Chat booked' ? 'prep' : 'reach'}">${x.stage === 'Chat booked' ? 'Coffee chat game plan' : 'Reach out'}</a><button class="btn pri" data-act="logp" data-id="${esc(x.id)}">${ic('mic')}Log a chat</button></div>
   </div>
   <div class="cols">
@@ -33,6 +33,7 @@ function vPerson(id) {
           : `<button class="btn sm" style="margin-top:14px" data-act="editfrom" data-id="${esc(x.id)}">${x.from ? 'Change' : '+ Who introduced you?'}</button>`}
         <datalist id="names">${S.all.filter(y => y.logs.length || y.stage).slice(0, 200).map(y => `<option value="${esc(y.name)}">`).join('')}</datalist>
       </section>
+      ${msgCard(x)}
       <section class="card pad" aria-label="Conversations"><h2 class="h3">Conversations</h2>
         ${x.logs.length ? x.logs.map(l => `<button class="tl convrow" data-conv="${esc(x.id)}:${l.at}" aria-label="Open the conversation from ${esc(fmtD(l.date))}"><span class="d">${esc(fmtD(l.date))}</span><span class="grow" style="display:block;min-width:0"><span style="display:block;text-wrap:pretty">${esc(l.summary)}</span>${(l.mentions || []).length ? `<span class="mute sm" style="display:block;margin-top:6px">Mentioned ${esc(l.mentions.join(', '))}</span>` : ''}${(l.actions || []).length ? `<span class="faint sm" style="display:block;margin-top:6px">${plural(l.actions.length, 'next step')}</span>` : ''}</span><span class="faint" aria-hidden="true">${ic('right')}</span></button>`).join('') : `<p class="mute" style="margin-top:10px">No chats yet. After you talk, ${TAP.toLowerCase()} Log a chat and just say what happened.</p>`}
       </section>
@@ -43,6 +44,16 @@ function vPerson(id) {
         <h2 class="h3" style="margin-top:20px">Groups</h2><div style="margin-top:10px">${groupPicker(x.groups, g => `data-tog="${esc(x.id)}:${esc(g.id)}"`, 'p', `<button class="pill" data-act="newgroup">${ic('plus')}New</button>`)}</div></div>
     </aside>
   </div></main>`;
+}
+
+// LinkedIn messages from the user's export: the last few, newest at the bottom like a chat
+function msgCard(x) {
+  const m = x.msg; if (!m) return '';
+  const nm = esc(x.first || x.name), who = m.w === 'them' ? `${nm} wrote last` : m.w === 'me' ? 'You wrote last' : 'Last message';
+  return `<section class="card pad" aria-label="LinkedIn messages"><div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:8px"><h2 class="h3">LinkedIn messages</h2><span class="mute sm">${plural(m.n, 'message')} since ${esc(conWhen(m.f))}</span></div>
+    <p class="sm" style="margin-top:6px;color:${x.reply ? 'var(--acc)' : 'var(--mute)'}">${who}, ${esc(fmtD(m.l) || m.l)}.${x.reply ? ' Your turn to reply.' : ''}</p>
+    ${m.r.length ? `<div class="msgs">${m.r.map(r => `<div class="msg ${r.m ? 'me' : ''}"><span class="mwho">${r.m ? 'You' : nm} · ${esc(fmtD(r.d))}</span><p>${esc(r.t)}</p></div>`).join('')}</div>` : ''}
+    <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">${x.reply ? `<a class="btn sm pri" href="#coffee/${esc(x.id)}/reach">Draft a reply</a><button class="btn sm" data-replied="${esc(x.id)}">${ic('check')}I replied</button>` : ''}<span class="faint sm" style="margin-left:auto">From your LinkedIn file. Stays in your Claude account.</span></div></section>`;
 }
 
 /* ---------- Goal ---------- */
@@ -106,6 +117,7 @@ function vSettings() {
   <section class="card" style="padding:8px 24px">
     ${row('down', 'Back up your network', 'One file with everyone, plus notes, chats, groups and bios. Use it to restore or move to a newer LinkUp.', '<span class="row" style="gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-act="backupcsv">Spreadsheet</button><button class="btn sm" data-act="backup">Download</button></span>', false)}
     ${(() => { const u = updRow(); return row('replay', 'Updates', u.txt, u.btns); })()}
+    ${c.sample ? '' : row('chat', 'LinkedIn messages', c.msgImported && S.dbMsg.length ? `Added from your LinkedIn file on ${esc(fmtD(c.msgImported))}. LinkUp keeps who wrote last and the last ${MSG_KEEP} messages with each person.` : "Import LinkedIn's larger archive to see who you've messaged and who's waiting on a reply.", c.msgImported && S.dbMsg.length ? '<button class="btn sm" data-act="clearmsgs">Remove</button>' : '')}
     ${row('upload', 'Restore from a backup', 'Bring back everything from a LinkUp backup file. Replaces what\'s here now.', '<button class="btn sm" data-act="restore">Restore</button>')}
     ${row('replay', 'Replay the welcome', 'See the first-time setup again. Nothing is changed or deleted.', '<a class="btn sm" href="#setup/1">Replay</a>')}
     ${row('desk', 'Get the LinkUp app', S.inApp ? 'You\'re in the LinkUp app.' : S.deskState === 'installed' ? 'Installed on this computer. Open it from here, or ' + (MAC ? 'search LinkUp with Cmd + Space.' : 'search LinkUp in the Start menu.') : 'Install it as a desktop app, bookmark it, or add it to your phone.' + (PHONE ? '' : ' Already installed? ' + (MAC ? 'Search LinkUp with Cmd + Space.' : 'Search LinkUp in the Start menu.')), S.inApp ? '' : S.deskState === 'available' || S.deskState === 'installed' ? `<button class="btn sm" data-act="install">${S.deskState === 'installed' ? 'Open the app' : 'Install'}</button>` : '<a class="btn sm" href="#keep">Show me how</a>')}
@@ -146,7 +158,7 @@ function vSetup(step) {
     <div class="row" style="justify-content:space-between;margin-top:48px;width:100%;flex-wrap:wrap;gap:16px"><span class="mute row" style="gap:10px">${ic('mail')}Your full network joins when LinkedIn's email arrives.</span><a class="btn pri" href="#today" data-act="finishsetup">Go to Today →</a></div></div></div>`;
   return `<div class="setup">${bar(5)}<div class="body" style="text-align:center;align-items:center">${S.importing ? `${bonsai(200)}<h1 class="h2" style="margin-top:24px">Mapping your network…</h1><p class="mute" style="margin-top:10px">${num(S.importing.total)} connections</p>` : `
     <p class="acc">${S.all.length || c.requested ? "Welcome back. LinkedIn's email has arrived?" : "LinkedIn's email has arrived?"}</p><h1 class="h2" style="font-size:56px;margin-top:12px">Drop your file here.</h1>
-    <button class="drop" data-act="import" style="width:640px;max-width:100%;margin-top:40px;min-height:290px"><span class="ib" style="width:72px;height:88px;border-radius:12px;position:relative">${ic('zip')}<span class="pill acc" style="position:absolute;bottom:10px">ZIP</span></span><span style="font-size:18px;font-weight:500;margin-top:18px">Drop it, or <span class="acc">choose a file</span></span><span class="mute">The zip from LinkedIn works. No need to unzip.</span></button>
+    <button class="drop" data-act="import" style="width:640px;max-width:100%;margin-top:40px;min-height:290px"><span class="ib" style="width:72px;height:88px;border-radius:12px;position:relative">${ic('zip')}<span class="pill acc" style="position:absolute;bottom:10px">ZIP</span></span><span style="font-size:18px;font-weight:500;margin-top:18px">Drop it, or <span class="acc">choose a file</span></span><span class="mute">The zip from LinkedIn works. No need to unzip.</span><span class="faint sm" style="margin-top:6px">If it has your messages, LinkUp keeps the last few with each person, privately.</span></button>
     <div class="row" style="margin-top:28px;max-width:640px;padding:14px 18px;border-radius:16px;background:var(--panel);box-shadow:var(--edge);text-align:left;align-items:flex-start"><span style="width:8px;height:8px;border-radius:50%;background:var(--acc);margin-top:8px;flex:none"></span><span class="mute"><b style="color:var(--ink);font-weight:500">Missing job titles?</b> Starting December 20, 2026, LinkedIn's file leaves out company and title. LinkUp brings everyone in anyway and helps you fill in the people who matter.</span></div>`}</div></div>`;
 }
 
@@ -231,7 +243,7 @@ function landing() {
       <div class="stv" aria-hidden="true">${sc[3]}</div></article>`).join('')}</div>
   </section>
   <section class="lpriv" id="privacy"><span class="lpi">${ic('lock')}</span><div><h2>Your network, your Claude.</h2>
-    <p>LinkUp has no servers of its own. Your contacts and notes are saved in a private space in your own Claude account, and nobody else who uses LinkUp can see them, including the person who made it. The AI features run on your own Claude. Backups are a file you download and keep.</p></div></section>
+    <p>LinkUp has no servers of its own. Your contacts, notes and LinkedIn messages are saved in a private space in your own Claude account, and nobody else who uses LinkUp can see them, including the person who made it. The AI features run on your own Claude. Backups are a file you download and keep.</p></div></section>
   <section class="ctaband"><h2>Your network is already there.</h2><p>Start with the people you already know. It's free, private, and runs on your own Claude.</p>
     <div class="launch">${own}<button class="btn lg" data-act="sample">Try the demo</button></div></section>
   <footer class="lfoot"><span class="brand">${MARK}<span>LinkUp</span></span><span class="mute sm">${TAGLINE} Free and open source.</span><a class="mute sm" href="${GH_URL}" target="_blank" rel="noopener">GitHub</a></footer>

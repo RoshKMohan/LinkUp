@@ -45,24 +45,26 @@ function vToday() {
   const A = S.all, c = C(), t = today();
   if (!A.length) return emptyNet();
   const zz = x => x.snz && x.snz > t;
-  const due = A.filter(x => x.next && x.next <= addDays(t, 2) && !zz(x)).sort((a, b) => a.next < b.next ? -1 : a.next > b.next ? 1 : b.score - a.score).slice(0, 5);
-  const nowN = due.filter(x => x.next <= t).length;
-  const later = A.filter(x => x.next && ((x.next > addDays(t, 2) && x.next <= addDays(t, 9)) || zz(x))).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 6);
+  // a LinkedIn message waiting on your reply counts as due from the day it arrived
+  const nx = x => x.reply && (!x.next || x.msg.l < x.next) ? x.msg.l : x.next;
+  const due = A.filter(x => nx(x) && nx(x) <= addDays(t, 2) && !zz(x)).sort((a, b) => nx(a) < nx(b) ? -1 : nx(a) > nx(b) ? 1 : b.score - a.score).slice(0, 5);
+  const nowN = due.filter(x => nx(x) <= t).length;
+  const later = A.filter(x => !due.includes(x) && x.next && ((x.next > addDays(t, 2) && x.next <= addDays(t, 9)) || zz(x))).sort((a, b) => a.next < b.next ? -1 : 1).slice(0, 6);
   const wk = (() => { const d = toD(t); const mon = new Date(d); mon.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return iso(mon); })();
   const chats = A.reduce((n, x) => n + x.logs.filter(l => l.date >= wk).length, 0), goalN = c.weekly || 5;
   const days = [0, 1, 2, 3, 4].map(i => { const d = addDays(wk, i); return { l: 'MTWTF'[i], on: A.some(x => x.logs.some(l => l.date === d)), now: d === t }; });
   const circ = 113.1, dash = Math.min(1, chats / goalN) * circ;
   const stages = c.stages.map((s, i) => ({ s, n: A.filter(x => x.stage === s).length, i }));
   const inMotion = stages.reduce((n, s) => n + s.n, 0), smax = Math.max(1, ...stages.map(s => s.n));
-  const recon = A.filter(x => x.fit && !x.logs.length).sort((a, b) => b.score - a.score).slice(0, 3);
-  const reason = x => (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : x.logs.length ? 'Stay in touch · last chat ' + ago(x.lc).toLowerCase() : 'Time to follow up');
+  const recon = A.filter(x => x.fit && !x.logs.length && !x.msg).sort((a, b) => b.score - a.score).slice(0, 3);
+  const reason = x => (x.reply && `${x.first || x.name} messaged you ${ago(x.msg.l).toLowerCase()}. Your turn to reply.`) || (x.open[0] && x.open[0].text) || (x.stage === 'Reached out' ? 'No reply yet' : x.logs.length ? 'Stay in touch · last chat ' + ago(x.lc).toLowerCase() : 'Time to follow up');
   // steps that mean writing to them get a draft; steps you do on your own (rewrite your resume) get Mark done
   const MSG = /\b(send|sent|email|e-mail|message|text|thank|ask|follow[ -]?up|intro|introduc|reply|respond|nudge|check (back|in)|reach out|ping|congrat|share|invite|schedule|book|call|connect|remind|update|say hi)/i;
-  const action = x => x.stage === 'Chat booked' || /^\s*prep/i.test((x.open[0] || {}).text || '') ? ['Prep', `#coffee/${x.id}/prep`] : x.open[0] && x.open[0].text && !MSG.test(x.open[0].text) && !new RegExp('\\b' + (x.first || '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(x.open[0].text) ? null : ['Draft message', `#coffee/${x.id}/reach`];
+  const action = x => x.reply ? ['Draft reply', `#coffee/${x.id}/reach`] : x.stage === 'Chat booked' || /^\s*prep/i.test((x.open[0] || {}).text || '') ? ['Prep', `#coffee/${x.id}/prep`] : x.open[0] && x.open[0].text && !MSG.test(x.open[0].text) && !new RegExp('\\b' + (x.first || '\u0000').replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'i').test(x.open[0].text) ? null : ['Draft message', `#coffee/${x.id}/reach`];
   const start0 = !due.length && !inMotion;
   const firsts = recon.length ? recon : A.filter(x => x.fit && !x.stage).sort((a, b) => b.score - a.score).slice(0, 3);
   const start = start0 || (!due.length && inMotion < 3 && firsts.length > 0);
-  const fitN = A.filter(x => x.fit).length, reached = A.filter(x => x.fit && (x.logs.length || x.stage)).length;
+  const fitN = A.filter(x => x.fit).length, reached = A.filter(x => x.fit && (x.logs.length || x.stage || x.msg)).length;
   // checked off this week: next steps ticked, plus check-ins with nothing written down
   const wk0 = toD(wk).getTime() - 12 * 36e5, doneL = [];
   A.forEach(x => { x.logs.forEach(l => (l.actions || []).forEach(a => { if (a.done && +a.doneAt >= wk0) doneL.push({ x, text: a.text, at: +a.doneAt }); })); if (/^\d{4}-\d\d-\d\d$/.test(x.doneOn || '') && x.doneOn >= wk) doneL.push({ x, text: 'Checked in', at: toD(x.doneOn).getTime() }); });
@@ -74,7 +76,7 @@ function vToday() {
     !c.imported && !c.sample && ['down', 'Bring in your LinkedIn file', 'When LinkedIn\'s email arrives, drop the zip in.', '<button class="btn sm" data-act="import">Import</button>'],
     ['mic', 'Log a chat with someone you met recently', 'LinkUp pulls out next steps and remembers why you met.', '<button class="btn sm" data-act="log">Log a chat</button>']
   ].filter(Boolean);
-  const pill = x => { const late = x.next < t, owed = x.open.some(a => a.due && a.due < t), w = when(x.next); return late && owed ? '<span class="fpill late">Overdue</span>' : late ? '<span class="fpill">Check in</span>' : w === 'Today' ? '<span class="fpill now">Today</span>' : `<span class="fpill">${esc(w)}</span>`; };
+  const pill = x => { if (x.reply && nx(x) === x.msg.l) return '<span class="fpill now">Reply</span>'; const late = x.next < t, owed = x.open.some(a => a.due && a.due < t), w = when(x.next); return late && owed ? '<span class="fpill late">Overdue</span>' : late ? '<span class="fpill">Check in</span>' : w === 'Today' ? '<span class="fpill now">Today</span>' : `<span class="fpill">${esc(w)}</span>`; };
   const frow = (x, i) => { const act = action(x); return `<div class="frow ${S.snzOpen ? '' : 'rv'} ${S.snzOpen === x.id ? 'snzon' : ''}" style="animation-delay:${(.08 + i * .06).toFixed(2)}s">
     <a class="fav" href="#p/${esc(x.id)}" aria-label="Open ${esc(x.name)}">${av(x)}</a>
     <div class="fmain"><div class="fhead"><span class="stack" style="min-width:0"><a class="fname" href="#p/${esc(x.id)}">${esc(x.name)}</a><span class="mute sm ellip">${esc(roleLine(x))}</span></span>${pill(x)}</div>
@@ -180,7 +182,7 @@ function prow(x, i) {
   <span class="row" style="min-width:0">${av(x)}<span class="stack" style="min-width:0"><span class="pname ellip">${esc(x.name)}</span><span class="mute prole ellip">${esc(x.position || (x.company ? '' : 'Role not added'))}</span><span class="mute pmeta">${esc([x.company, x.position].filter(Boolean).join(' · ') || 'Job not added')}</span></span></span>
   <span class="pco">${x.company ? `${tgt ? '<i class="tdot" title="Target company"></i>' : ''}<span>${esc(x.company)}</span>` : '<span class="faint">Not added</span>'}</span>
   <span class="pknow" style="color:${x.from ? 'var(--ink)' : 'var(--mute)'}">${esc(howKnow(x))}</span>
-  <span class="plast" style="color:${x.lc ? 'var(--ink)' : 'var(--faint)'}">${esc(ago(x.lc))}</span><span class="pwarm">${bars(x.warm)}</span></a>`;
+  <span class="plast" style="color:${x.lt ? 'var(--ink)' : 'var(--faint)'}" ${x.lm && x.lm >= x.lc ? 'title="LinkedIn message"' : ''}>${esc(ago(x.lt))}</span><span class="pwarm">${bars(x.warm)}</span></a>`;
 }
 function vPeople() {
   const A = S.all, c = C(), t = today();
@@ -207,7 +209,7 @@ function vPeople() {
   <p class="mute sm row" style="margin-top:8px;gap:10px;flex-wrap:wrap">${esc(FDESC[S.pf.f] || (S.pf.f.startsWith('g:') ? 'Everyone in this group.' : FDESC.all))}${S.pf.f.startsWith('g:') && !S.viewOnly ? `<button class="btn sm" data-act="grename">Rename group</button><button class="btn sm" data-act="gdelete">Delete group</button>` : ''}</p>
   <div class="cols pcols" style="margin-top:28px">
     <section class="card colMain ptable" aria-label="People">
-      <div class="pgrid phead"><span>Person</span><span class="pco">Company</span><span class="pknow">How you know them</span><span class="plast">Last talked</span><span class="pwarm">Warmth</span></div>
+      <div class="pgrid phead"><span>Person</span><span class="pco">Company</span><span class="pknow">How you know them</span><span class="plast">Last in touch</span><span class="pwarm">Warmth</span></div>
       ${r.length ? (searching && S.pf.f !== 'all' ? block(r, S.pf.show, 'show', S.pf.f === 'fit' ? 'Fits your goal' : 'Results', 'var(--acc)') : block(fits, S.pf.show, 'show', 'Fits your goal', 'var(--acc)') + block(rest, S.pf.showRest, 'showRest', fits.length ? 'Everyone else' : 'Everyone', 'var(--faint)'))
       : `<p class="mute" style="padding:24px 16px">No one matches. Try a company, a title, or something you talked about.</p>`}
     </section>

@@ -85,7 +85,7 @@ const TYPES = [['Recruiter', /recruit|talent|sourc|people partner/i], ['Product'
 const typeOf = p => { for (const [t, r] of TYPES) if (r.test(p || '')) return t; return ''; };
 
 /* app state */
-const S = { base: null, db: null, cfg: null, chunks: [], people: {}, dbChunks: [], dbPeople: {}, all: [], byId: new Map(), got: {}, loaded: false, local: false,
+const S = { base: null, db: null, cfg: null, chunks: [], people: {}, dbChunks: [], dbPeople: {}, dbMsg: [], msgs: {}, all: [], byId: new Map(), got: {}, loaded: false, local: false,
   view: 'today', arg: '', pf: { f: 'all', q: '', show: 8, showRest: 6 }, sample: null, dict: null, dl: null, desk: null, listening: false, ov: null };
 const C = () => { const c = { ...DEF, ...(S.cfg || {}) }; c.stages = list(c.stages); if (!c.stages.length) c.stages = STAGES; c.groups = Array.isArray(c.groups) ? c.groups : []; return c; };
 
@@ -112,9 +112,13 @@ function warmth(o) {
 let SAMPLE_CACHE = null; const SAMPLE = () => SAMPLE_CACHE || (SAMPLE_CACHE = buildSample());
 // what's saved, plus sample people made in the page when sample mode is on
 function mergeData() {
-  if (S.cfg && S.cfg.sample && !S.dbChunks.length) { const sm = SAMPLE(); S.chunks = [{ id: 's0', n: 0, rows: sm.rows }]; S.people = { ...sm.people, ...S.dbPeople }; }
-  else { S.chunks = S.dbChunks; S.people = { ...S.dbPeople }; }
+  if (S.cfg && S.cfg.sample && !S.dbChunks.length) { const sm = SAMPLE(); S.chunks = [{ id: 's0', n: 0, rows: sm.rows }]; S.people = { ...sm.people, ...S.dbPeople }; S.msgs = sm.msgs || {}; }
+  else { S.chunks = S.dbChunks; S.people = { ...S.dbPeople }; S.msgs = savedMsgs(); }
 }
+// LinkedIn messages, saved in chunks of people
+function savedMsgs() { const m = Object.create(null); for (const c of S.dbMsg) { const p = c.ppl; if (p && typeof p === 'object') for (const id in p) if (OKID(id) && p[id] && isISO(p[id].l)) m[id] = p[id]; } return m; }
+// messages count for warmth too: a real back-and-forth is warmer than a one-way note
+function msgWarm(m) { if (!m) return 0; const d = daysBetween(m.l, today()); if (m.b && d <= 60 && m.n >= 6) return 3; if (m.b && d <= 180) return 2; return 1; }
 function rebuild() {
   mergeData();
   const c = C();
@@ -134,7 +138,11 @@ function rebuild() {
     o.lc = (o.logs[0] && o.logs[0].date) || '';
     o.groups = Array.isArray(o.groups) ? o.groups : [];
     o.advice = Array.isArray(o.advice) ? o.advice : [];
-    score(o, L); o.warm = warmth(o);
+    o.msg = S.msgs[o.id] || null; if (o.msg && !Array.isArray(o.msg.r)) o.msg = { ...o.msg, r: [] };
+    o.lm = o.msg ? o.msg.l : ''; o.lt = o.lc > o.lm ? o.lc : o.lm;
+    score(o, L); o.warm = Math.max(warmth(o), msgWarm(o.msg));
+    // they wrote last, recently, and nothing since: your turn (people who fit your goal only)
+    o.reply = !!(o.msg && o.msg.w === 'them' && o.fit && daysBetween(o.msg.l, today()) <= 45 && !(o.lc && o.lc >= o.msg.l) && !(o.replied && o.replied >= o.msg.l));
     const open = []; o.logs.forEach((l, i) => (l.actions || []).forEach((a, j) => { if (!a.done) open.push({ ...a, li: i, ai: j }); }));
     o.open = open.sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1);
     return o;

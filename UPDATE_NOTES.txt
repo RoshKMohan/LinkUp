@@ -1,1 +1,1 @@
-A landing page that tells the LinkUp story, a People table with a Company column, a slimmer sidebar on tablets, one pipeline stage at a time on phones, a leaner Today on phones, and a fix for picking a snooze date.
+LinkedIn messages: import LinkedIn's full archive and LinkUp shows when you last messaged each person, keeps the last few messages on their page, and flags people who fit your goal and are waiting on your reply.

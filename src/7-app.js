@@ -31,7 +31,7 @@ function render(scroll) {
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage],[data-replied]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
@@ -52,7 +52,8 @@ D.addEventListener('click', e => {
   if (d.more) { S.pf[d.more] += 40; render(); return; }
   if (d.co) { S.pf.q = d.co; S.pf.f = 'all'; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
   if (d.gopen) { e.preventDefault(); S.pf.f = 'g:' + d.gopen; S.pf.q = ''; S.pf.show = 40; S.pf.showRest = 40; go('#people'); return; }
-  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); let n = 0; logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) { a.done = true; a.doneAt = Date.now(); n++; } })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '', ...(n ? {} : { doneOn: today() }) }); toast(`Done with ${x.first || x.name} for now.`); return; }
+  if (d.done) { const x = S.byId.get(d.done); if (!x) return; const cur = S.people[d.done] || seed(d.done); const logs = JSON.parse(JSON.stringify(cur.logs || [])); let n = 0; logs.forEach(l => (l.actions || []).forEach(a => { if (!a.done && a.due && a.due <= addDays(today(), 2)) { a.done = true; a.doneAt = Date.now(); n++; } })); const nxt = x.open.find(a => a.due && a.due > addDays(today(), 2)); savePerson(d.done, { logs, next: nxt ? nxt.due : '', snz: '', ...(n ? {} : { doneOn: today() }), ...(x.reply ? { replied: x.msg.l } : {}) }); toast(`Done with ${x.first || x.name} for now.`); return; }
+  if (d.replied) { const x = S.byId.get(d.replied); if (!x || !x.msg) return; savePerson(d.replied, { replied: x.msg.l }); toast('Marked as replied.'); return; }
   if (d.snooze) { S.snzOpen = S.snzOpen === d.snooze ? null : d.snooze; render(); return; }
   if (d.snz) { const i = d.snz.lastIndexOf('|'); snoozeTo(d.snz.slice(0, i), d.snz.slice(i + 1)); return; }
   if (d.nudge) { e.preventDefault(); go('#coffee/' + encodeURIComponent(d.nudge) + '/reach'); return; }
@@ -116,7 +117,8 @@ D.addEventListener('click', e => {
   else if (a === 'recentclear') confirmBox('Clear what you found?', 'The summary and talking points go. Your game plan stays.', 'Clear', true).then(ok => { if (ok) savePerson(d.id, { recent: null }); });
   else if (a === 'thanks') writeThanks(d.id);
   else if (a === 'copydraft') { const ta = $('#draftTxt'); if (!ta) return; navigator.clipboard.writeText(ta.value).then(() => toast('Copied. Paste it into LinkedIn or email.'), () => { ta.select(); toast('Press Ctrl+C to copy.'); }); }
-  else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7) }); toast(`Marked as sent. LinkUp will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
+  else if (a === 'clearmsgs') { (async () => { if (!await confirmBox('Remove your LinkedIn messages?', 'LinkUp forgets who you messaged and the messages it kept. Your people, notes and chats stay.', 'Remove messages', true)) return; await writeMessages({}); await saveCfg({ msgImported: '' }); toast('LinkedIn messages removed.'); })(); }
+  else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7), ...(x.reply ? { replied: x.msg.l } : {}) }); toast(`Marked as sent. LinkUp will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
   else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; const was = (S.byId.get(d.id) || {}).name || '', now = (g('first').trim() + ' ' + g('last').trim()).trim();
     if (was && now && was.toLowerCase() !== now.toLowerCase()) S.all.forEach(y => { const p = S.people[y.id] || {}; const patch = {}; if ((p.from || '').toLowerCase() === was.toLowerCase()) patch.from = now; if (Array.isArray(p.logs) && p.logs.some(l => (l.mentions || []).some(m => String(m).toLowerCase() === was.toLowerCase()))) patch.logs = p.logs.map(l => ({ ...l, mentions: (l.mentions || []).map(m => String(m).toLowerCase() === was.toLowerCase() ? now : m) })); if (Object.keys(patch).length) savePerson(y.id, patch, true); });
     savePerson(d.id, { first: g('first').trim(), last: g('last').trim(), position: g('position').trim(), company: g('company').trim(), edited: true, url: fixUrl(g('url')) }); S.editP = null; toast('Details saved.'); render(); }
@@ -274,6 +276,7 @@ function start() {
     const bad = () => { clearTimeout(tm); S.loaded = true; render(); };
     db.collection(S.base + 'net').onSnapshot(s => { S.dbChunks = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.n || 0) - (b.n || 0)); if (!s.metadata.fromCache) got('net'); rebuild(); render(); }, bad);
     db.collection(S.base + 'people').onSnapshot(s => { const o = {}; s.docs.forEach(d => { o[d.id] = { ...d.data() }; }); S.dbPeople = o; if (!s.metadata.fromCache) got('people'); rebuild(); render(); }, bad);
+    db.collection(S.base + 'msg').onSnapshot(s => { S.dbMsg = s.docs.map(d => ({ id: d.id, ...d.data() })).sort((a, b) => (a.n || 0) - (b.n || 0)); rebuild(); render(); }, () => {});
     db.doc(S.base + 'cfg/main').onSnapshot(s => { S.cfg = s.exists ? { ...s.data() } : null; if (!s.metadata.fromCache) got('cfg'); rebuild(); render(); }, bad);
   });
   use('sample').then(x => { S.sample = x; render(); });
