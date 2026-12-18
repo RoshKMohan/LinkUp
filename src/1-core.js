@@ -91,13 +91,28 @@ const C = () => { const c = { ...DEF, ...(S.cfg || {}) }; c.stages = list(c.stag
 
 /* scoring: who fits the goal */
 const SKIP = new Set(['ai', 'ml', 'role', 'roles', 'job', 'jobs', 'a', 'an', 'the', 'in', 'at', 'of', 'and', 'or', 'for', 'to', 'my', 'next', 'senior', 'junior', 'entry', 'level', 'associate', 'position', 'positions', 'work', 'land', 'get', 'find']);
-const stems = t => String(t || '').toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).filter(w => w && !SKIP.has(w)).map(w => w.length > 5 ? w.slice(0, 5) : w);
-const roleSets = c => (list(c.roles).length ? list(c.roles) : (c.goal ? [c.goal] : [])).map(stems).filter(a => a.length);
+// Title matching works on whole words. Endings are trimmed so Consultant, Consulting and Consultancy match each other
+// (but not Consumer), and common short forms like PM, APM and Sr are spelled out.
+const ABBR = { pm: 'product manager', apm: 'associate product manager', gpm: 'group product manager', spm: 'senior product manager', tpm: 'technical program manager', pmm: 'product marketing manager', swe: 'software engineer', sde: 'software development engineer', sre: 'site reliability engineer', mgr: 'manager', sr: 'senior', jr: 'junior', vp: 'vice president', svp: 'senior vice president', evp: 'executive vice president', hr: 'human resources', bd: 'business development', ae: 'account executive', sdr: 'sales development representative', bdr: 'business development representative', ux: 'user experience', ui: 'user interface', ib: 'investment banking', pe: 'private equity', vc: 'venture capital' };
+const FAM = ['analy', 'financ', 'scien', 'econom', 'technolog'];
+const SUF = ['ancies', 'ancy', 'ments', 'ment', 'ings', 'ing', 'ants', 'ant', 'ists', 'ist', 'ers', 'er', 'ors', 'or', 'ies', 'es', 's', 'al', 'y', 'e'];
+function stem1(w) {
+  for (let pass = 0; pass < 3; pass++) { if (w.length <= 4) break; const x = SUF.find(f => w.endsWith(f) && w.length - f.length >= 4); if (!x) break; w = w.slice(0, -x.length); }
+  const f = FAM.find(p => w.startsWith(p)); return f || w;
+}
+const words = t => String(t || '').toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').split(' ').filter(Boolean).flatMap(w => ABBR[w] ? ABBR[w].split(' ') : [w]);
+// every word stem in a job title, for matching
+const titleStems = t => new Set(words(t).map(stem1));
+// the stems a goal or job title needs: qualifiers like AI, senior or associate are left out so they don't narrow the match
+const stems = t => [...new Set(words(t).filter(w => !SKIP.has(w)).map(stem1))];
+// your goal sentence always counts; job titles you add widen it
+const roleSets = c => [...(c.goal ? [c.goal] : []), ...list(c.roles)].map(stems).filter(a => a.length);
+const roleMatch = (ts, ro) => ro.some(st => st.every(k => ts.has(k)));
 function score(o, L) {
   let s = 0; const w = []; const co = (o.company || '').toLowerCase(), po = (o.position || '').toLowerCase();
   if (co && L.dream.some(k => co.includes(k))) { s += 60; w.push('Dream company'); }
   else if (co && L.co.some(k => co.includes(k))) { s += 50; w.push('Target company'); }
-  if (po && L.ro.some(st => st.every(k => po.includes(k)))) { s += 25; w.push('Target role'); }
+  if (po && roleMatch(o.ts || titleStems(po), L.ro)) { s += 25; w.push('Target role'); }
   if (o.type === 'Recruiter' && L.co.some(k => co.includes(k))) { s += 12; if (!w.includes('Target role')) w.push('Recruiter'); }
   if (o.type === 'Leader') s += 6;
   if (L.sc && co.includes(L.sc)) { s += 20; w.push('Alumni'); }
@@ -140,7 +155,7 @@ function rebuild() {
     o.advice = Array.isArray(o.advice) ? o.advice : [];
     o.msg = S.msgs[o.id] || null; if (o.msg && !Array.isArray(o.msg.r)) o.msg = { ...o.msg, r: [] };
     o.lm = o.msg ? o.msg.l : ''; o.lt = o.lc > o.lm ? o.lc : o.lm;
-    score(o, L); o.warm = Math.max(warmth(o), msgWarm(o.msg));
+    o.ts = titleStems(o.position); score(o, L); o.warm = Math.max(warmth(o), msgWarm(o.msg));
     // they wrote last, recently, and nothing since: your turn (people who fit your goal only)
     o.reply = !!(o.msg && o.msg.w === 'them' && o.fit && daysBetween(o.msg.l, today()) <= 45 && !(o.lc && o.lc >= o.msg.l) && !(o.replied && o.replied >= o.msg.l));
     const open = []; o.logs.forEach((l, i) => (l.actions || []).forEach((a, j) => { if (!a.done) open.push({ ...a, li: i, ai: j }); }));

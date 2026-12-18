@@ -56,6 +56,30 @@ function msgCard(x) {
     <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">${x.reply ? `<a class="btn sm pri" href="#coffee/${esc(x.id)}/reach">Draft a reply</a><button class="btn sm" data-replied="${esc(x.id)}">${ic('check')}I replied</button>` : ''}<span class="faint sm" style="margin-left:auto">From your LinkedIn file. Stays in your Claude account.</span></div></section>`;
 }
 
+// how many people in the network have a title that matches the goal sentence, with two examples
+function matchLine(g) {
+  if (!S.all.length || !String(g || '').trim()) return '';
+  if (!S.all.some(x => x.position)) return '<span class="mute">Your LinkedIn file has no job titles, so LinkUp can\'t match people by title yet.</span>';
+  const ro = [stems(g)].filter(a => a.length); if (!ro.length) return '';
+  const m = S.all.filter(x => x.position && roleMatch(x.ts || titleStems(x.position), ro)).sort((a, b) => b.score - a.score);
+  if (!m.length) return `<span class="mute">No job titles in your network match \u201c${esc(g.trim())}\u201d yet. Try a broader word.</span>`;
+  const ex = [...new Set(m.map(x => `${esc(x.position)}${x.company ? ' at ' + esc(x.company) : ''}`))].slice(0, 2);
+  return `<b>${num(m.length)}</b> ${m.length === 1 ? 'person in your network has' : 'people in your network have'} a matching title, like ${ex.join(' and ')}.`;
+}
+// titles still saved from an earlier goal
+const staleRoles = c => !!(list(c.roles).length && c.rolesFor && c.goal && c.rolesFor.trim().toLowerCase() !== c.goal.trim().toLowerCase());
+// a few common titles for the goal, so people don't have to guess what to add
+const IDEAS = [[['design', 'user'], ['Product Designer', 'UX Designer', 'UX Researcher']], [['market'], ['Marketing Manager', 'Product Marketing Manager', 'Brand Manager']], [['data'], ['Data Scientist', 'Data Analyst', 'Data Engineer']],
+  [['program'], ['Program Manager', 'Technical Program Manager']], [['product'], ['Product Manager', 'Associate Product Manager', 'Product Owner']], [['consult'], ['Consultant', 'Senior Consultant', 'Engagement Manager']],
+  [['softwar', 'engin', 'develop'], ['Software Engineer', 'Software Developer', 'Engineering Manager']], [['invest', 'bank', 'financ', 'equity'], ['Investment Banking Analyst', 'Financial Analyst', 'Private Equity Associate']],
+  [['sale'], ['Account Executive', 'Sales Manager', 'Business Development Representative']], [['strateg', 'operation'], ['Strategy and Operations', 'Business Operations', 'Chief of Staff']],
+  [['recruit', 'human', 'talent', 'people'], ['Recruiter', 'HR Business Partner', 'Talent Acquisition']]];
+function titleIdeas(c) {
+  const g = stems(c.goal), have = list(c.roles).map(r => r.toLowerCase());
+  const hit = IDEAS.find(([k]) => k.some(w => g.some(x => x.startsWith(stem1(w)) || stem1(w).startsWith(x) && x.length >= 4)));
+  return hit ? hit[1].filter(t => !have.includes(t.toLowerCase())).slice(0, 3) : [];
+}
+
 /* ---------- Goal ---------- */
 function vGoal() {
   const c = C(), dream = list(c.dream), all = list(c.companies), strong = all.filter(s => !dream.map(d => d.toLowerCase()).includes(s.toLowerCase()));
@@ -68,6 +92,7 @@ function vGoal() {
   <p class="eyebrow">Your goal</p>
   <h1 class="goalsent" style="margin-top:14px;max-width:1000px">I'm going after <input id="gGoal" value="${esc(c.goal)}" placeholder="product management" size="${Math.max(12, c.goal.length)}" aria-label="Role you want"> roles${all.length ? ` at <span style="text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:10px;text-decoration-thickness:1.5px">${plural(all.length, 'company', 'companies')}</span>` : ''}${c.where ? `, open to ${esc(c.where)}` : ''}.</h1>
   <p class="mute" style="margin-top:18px">Everything in LinkUp follows this sentence. Changes save on their own.</p>
+  <p id="gMatch" class="sm" style="margin-top:8px;max-width:760px" aria-live="polite">${matchLine(c.goal)}</p>
   <div class="cols" style="margin-top:44px">
     <div class="colMain stack" style="gap:24px">
       <section class="card" style="padding:10px 28px 18px" aria-label="Target companies"><div class="cardh"><h2>Target companies</h2><span class="mute">Dream companies are shown first everywhere</span></div>
@@ -76,9 +101,11 @@ function vGoal() {
         <form class="row" id="addCo" style="margin-top:14px;gap:8px"><input id="coIn" placeholder="Add a company" style="flex:1;min-width:0;border:0;outline:0;border-radius:12px;background:var(--well);padding:11px 13px"><button class="btn">${ic('plus')}Add</button></form>
       </section>
       ${S.sharp || list(c.roles).length || c.school || c.about ? '' : `<button class="card pad row" data-act="sharp" style="text-align:left;gap:14px;width:100%"><span class="ib" aria-hidden="true">${ic('plus')}</span><span class="grow stack"><span style="font-weight:500">Make it sharper</span><span class="mute sm">Extra job titles, your school for alumni, and a line about you for drafts</span></span></button>`}
-      ${S.sharp || list(c.roles).length || c.school || c.about ? `<section class="card pad" aria-label="Make it sharper"><h2 class="h3">Job titles that count</h2><p class="mute" style="margin-top:2px">${list(c.roles).length ? 'People with these words in their title fit your goal, even outside your target companies.' : 'Right now LinkUp matches titles to your goal sentence. Add titles to widen it.'}</p>
+      ${S.sharp || list(c.roles).length || c.school || c.about ? `<section class="card pad" aria-label="Make it sharper"><h2 class="h3">Job titles that count</h2><p class="mute" style="margin-top:2px">${list(c.roles).length ? 'Your goal sentence always counts. People with these titles fit your goal too, even outside your target companies.' : 'Right now LinkUp matches titles to your goal sentence. Add titles to widen it.'}</p>
+        ${staleRoles(c) ? `<div class="rolenote" role="status"><p>You changed your goal to <b>${esc(c.goal)}</b>. These titles are from when it was <b>${esc(c.rolesFor)}</b>.</p><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-act="rolesclear">Remove them</button><button class="btn sm" data-act="roleskeep">Keep them</button></div></div>` : ''}
         <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px">${list(c.roles).map(r => `<span class="chip">${esc(r)}<button aria-label="Remove ${esc(r)}" data-rmrole="${esc(r)}" class="mute">${ic('x')}</button></span>`).join('')}
         <form id="addRole" class="row" style="gap:6px"> <input id="roleIn" placeholder="Add a title" style="border:0;outline:0;border-radius:999px;background:var(--well);padding:9px 14px;width:150px"></form></div>
+        ${titleIdeas(c).length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><span class="mute sm">Suggested:</span>${titleIdeas(c).map(t => `<button class="pill" data-addrole="${esc(t)}">${ic('plus')}${esc(t)}</button>`).join('')}</div>` : ''}
         <label class="field" style="margin-top:18px">Your school, for alumni<input id="gSchool" value="${esc(c.school || '')}" placeholder="Your university"></label>
         <label class="field" style="margin-top:14px">A line about you, for drafts and game plans<textarea id="gAbout" class="note" style="min-height:70px" placeholder="Five years in marketing, now moving into product. I love tools for small businesses.">${esc(c.about || '')}</textarea></label>
       </section>` : ''}

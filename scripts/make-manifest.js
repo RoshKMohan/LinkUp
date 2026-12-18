@@ -6,7 +6,7 @@ if (!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(pkg.version)) throw new Error('version m
 const app = fs.readFileSync('app/app.js', 'utf8');
 if (!app.includes(`const VERSION = '${pkg.version}'`)) throw new Error('app/app.js VERSION does not match package.json');
 const sri = f => 'sha384-' + crypto.createHash('sha384').update(fs.readFileSync(f)).digest('base64');
-const notes = fs.readFileSync('UPDATE_NOTES.txt', 'utf8').split('\n')[0].replace(/["'\\<>{};]/g, '').trim().slice(0, 280);
+const notes = fs.readFileSync('UPDATE_NOTES.txt', 'utf8').split('\n')[0].replace(/'/g, '\u2019').replace(/["\\<>{};]/g, '').trim().slice(0, 280);
 const css = `/* LINKUP update manifest. Read by LINKUP, never applied. */
 .linkup-update-manifest{--v:"${pkg.version}";--notes:"${notes}";--js:"${sri('app/app.js')}";--css:"${sri('app/app.css')}";--tree:"${sri('app/tree.js')}"}
 `;

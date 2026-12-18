@@ -31,7 +31,7 @@ function render(scroll) {
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage],[data-replied]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage],[data-replied],[data-addrole]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
@@ -72,7 +72,8 @@ D.addEventListener('click', e => {
   if (d.settheme) { D.documentElement.dataset.theme = d.settheme; try { localStorage.setItem('linkup-theme', d.settheme); } catch (er) {} render(); return; }
   if (d.dream) { const c = C(); const dr = list(c.dream); const k = d.dream.toLowerCase(); saveCfg({ dream: (dr.some(x => x.toLowerCase() === k) ? dr.filter(x => x.toLowerCase() !== k) : [...dr, d.dream]).join(', ') }); return; }
   if (d.rmco) { const c = C(), k = d.rmco.toLowerCase(); saveCfg({ companies: list(c.companies).filter(x => x.toLowerCase() !== k).join(', '), dream: list(c.dream).filter(x => x.toLowerCase() !== k).join(', ') }); return; }
-  if (d.rmrole) { saveCfg({ roles: list(C().roles).filter(x => x !== d.rmrole).join(', ') }); return; }
+  if (d.rmrole) { saveCfg({ roles: list(C().roles).filter(x => x !== d.rmrole).join(', '), rolesFor: C().goal }); return; }
+  if (d.addrole) { const c = C(); if (!list(c.roles).some(r => r.toLowerCase() === d.addrole.toLowerCase())) saveCfg({ roles: [...list(c.roles), d.addrole].join(', '), rolesFor: c.goal }); S.sharp = true; return; }
   if (d.step) { const [k, s] = d.step.split(':'); const c = C(); if (k === 'weekly') saveCfg({ weekly: Math.max(1, Math.min(15, (c.weekly || 5) + +s)) }); else { const opts = [30, 60, 90, 180, 365]; const i = Math.max(0, Math.min(4, opts.indexOf(opts.reduce((p, v) => Math.abs(v - (c.rhythm || 90)) < Math.abs(p - (c.rhythm || 90)) ? v : p)) + +s)); saveCfg({ rhythm: opts[i] }); } return; }
   if (d.pickco) { const c = C(), all = list(c.companies), k = d.pickco.toLowerCase(); saveGoalInput(); saveCfg({ companies: (all.some(x => x.toLowerCase() === k) ? all.filter(x => x.toLowerCase() !== k) : [...all, d.pickco]).join(', ') }); return; }
   if (d.ch) { const cc = S.cc[S.arg] || (S.cc[S.arg] = {}); cc.ch = d.ch; cc.draft = ''; render(); return; }
@@ -117,6 +118,8 @@ D.addEventListener('click', e => {
   else if (a === 'recentclear') confirmBox('Clear what you found?', 'The summary and talking points go. Your game plan stays.', 'Clear', true).then(ok => { if (ok) savePerson(d.id, { recent: null }); });
   else if (a === 'thanks') writeThanks(d.id);
   else if (a === 'copydraft') { const ta = $('#draftTxt'); if (!ta) return; navigator.clipboard.writeText(ta.value).then(() => toast('Copied. Paste it into LinkedIn or email.'), () => { ta.select(); toast('Press Ctrl+C to copy.'); }); }
+  else if (a === 'rolesclear') { saveCfg({ roles: '', rolesFor: C().goal }); toast('Old job titles removed. Your goal sentence still counts.'); }
+  else if (a === 'roleskeep') { saveCfg({ rolesFor: C().goal }); }
   else if (a === 'clearmsgs') { (async () => { if (!await confirmBox('Remove your LinkedIn messages?', 'LinkUp forgets who you messaged and the messages it kept. Your people, notes and chats stay.', 'Remove messages', true)) return; await writeMessages({}); await saveCfg({ msgImported: '' }); toast('LinkedIn messages removed.'); })(); }
   else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7), ...(x.reply ? { replied: x.msg.l } : {}) }); toast(`Marked as sent. LinkUp will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
   else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; const was = (S.byId.get(d.id) || {}).name || '', now = (g('first').trim() + ' ' + g('last').trim()).trim();
@@ -153,7 +156,9 @@ function spaceTip() {
   setTimeout(() => toast('Tip: press Space anywhere in LinkUp to log your next chat.'), 3700);
 }
 function syncAdd() { if (!S.add || S.add.mode !== 'form') return; const f = S.add.f || (S.add.f = {}); const g = id => ($('#' + id) || {}).value; f.name = g('afName') ?? f.name; f.role = g('afRole') ?? f.role; f.company = g('afCo') ?? f.company; f.url = g('afUrl') ?? f.url; f.why = g('afWhy') ?? f.why; }
-function saveGoalInput() { const i = $('#gGoal'); if (i && i.value.trim() && i.value.trim() !== C().goal) saveCfg({ goal: i.value.trim() }); }
+// saving a new goal remembers which goal any saved job titles were for, so LinkUp can ask about them
+function setGoal(v) { const c = C(); v = String(v || '').trim(); if (!v || v === c.goal) return; saveCfg({ goal: v, ...(list(c.roles).length && !c.rolesFor && c.goal ? { rolesFor: c.goal } : {}) }); }
+function saveGoalInput() { const i = $('#gGoal'); if (i) setGoal(i.value); }
 
 /* ---------- typing ---------- */
 D.addEventListener('input', e => {
@@ -163,7 +168,7 @@ D.addEventListener('input', e => {
   else if (t.id === 'pkQ') { S.pq = t.value; rPick(); }
   else if (t.id === 'fq') { S.fq = t.value; S.fshow = 12; render(); }
   else if (t.id === 'recentTxt') (S.cc[t.dataset.id] || (S.cc[t.dataset.id] = {})).recentDraft = t.value;
-  else if (t.id === 'gGoal') { t.size = Math.max(8, t.value.length); clearTimeout(S.gt); S.gt = setTimeout(() => { if (t.value.trim()) saveCfg({ goal: t.value.trim() }); }, 700); }
+  else if (t.id === 'gGoal') { t.size = Math.max(8, t.value.length); clearTimeout(S.gt); S.gt = setTimeout(() => setGoal(t.value), 700); const gm = $('#gMatch'); if (gm) gm.innerHTML = matchLine(t.value); }
 });
 D.addEventListener('change', e => {
   const t = e.target;
@@ -184,7 +189,7 @@ D.addEventListener('submit', e => {
   if (f.dataset.fill) saveFill(f.dataset.fill, f);
   else if (f.id === 'askF') ask($('#askQ').value);
   else if (f.id === 'addCo' || f.id === 'addCo2') { const i = $(f.id === 'addCo' ? '#coIn' : '#coIn2'); const v = i.value.trim(); if (!v) return; saveGoalInput(); const all = list(C().companies); if (!all.some(x => x.toLowerCase() === v.toLowerCase())) saveCfg({ companies: [...all, v].join(', ') }); }
-  else if (f.id === 'addRole') { const v = $('#roleIn').value.trim(); if (v) saveCfg({ roles: [...list(C().roles), v].join(', ') }); }
+  else if (f.id === 'addRole') { const v = $('#roleIn').value.trim(); if (v) saveCfg({ roles: [...list(C().roles), v].join(', '), rolesFor: C().goal }); }
   else if (f.id === 'rgF') { const n = $('#rgName').value.trim(), gid = f.dataset.gid; if (!n) return; const c = C(); if (c.groups.some(g => g.id !== gid && g.name.toLowerCase() === n.toLowerCase())) { toast('You already have a group with that name.'); return; } saveCfg({ groups: c.groups.map(g => g.id === gid ? { ...g, name: n.slice(0, 120) } : g) }); closeOv(); toast('Renamed.'); }
   else if (f.id === 'ngF') { const n = $('#ngName').value.trim(); if (!n) return; const c = C(); if (c.groups.some(g => g.name.toLowerCase() === n.toLowerCase())) { toast('You already have that group.'); return; } saveCfg({ groups: [...c.groups, { id: 'g' + Date.now().toString(36), name: n, shape: ['c', 's', 'l', 's2', 'c2'][c.groups.length % 5] }] }); closeOv(); toast(`Made ${n}. Add people from their page, or say "Put Sam in ${n}".`); }
 });

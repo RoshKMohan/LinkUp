@@ -95,13 +95,28 @@ const C = () => { const c = { ...DEF, ...(S.cfg || {}) }; c.stages = list(c.stag
 
 /* scoring: who fits the goal */
 const SKIP = new Set(['ai', 'ml', 'role', 'roles', 'job', 'jobs', 'a', 'an', 'the', 'in', 'at', 'of', 'and', 'or', 'for', 'to', 'my', 'next', 'senior', 'junior', 'entry', 'level', 'associate', 'position', 'positions', 'work', 'land', 'get', 'find']);
-const stems = t => String(t || '').toLowerCase().replace(/[^a-z0-9+ ]/g, ' ').split(/\s+/).filter(w => w && !SKIP.has(w)).map(w => w.length > 5 ? w.slice(0, 5) : w);
-const roleSets = c => (list(c.roles).length ? list(c.roles) : (c.goal ? [c.goal] : [])).map(stems).filter(a => a.length);
+// Title matching works on whole words. Endings are trimmed so Consultant, Consulting and Consultancy match each other
+// (but not Consumer), and common short forms like PM, APM and Sr are spelled out.
+const ABBR = { pm: 'product manager', apm: 'associate product manager', gpm: 'group product manager', spm: 'senior product manager', tpm: 'technical program manager', pmm: 'product marketing manager', swe: 'software engineer', sde: 'software development engineer', sre: 'site reliability engineer', mgr: 'manager', sr: 'senior', jr: 'junior', vp: 'vice president', svp: 'senior vice president', evp: 'executive vice president', hr: 'human resources', bd: 'business development', ae: 'account executive', sdr: 'sales development representative', bdr: 'business development representative', ux: 'user experience', ui: 'user interface', ib: 'investment banking', pe: 'private equity', vc: 'venture capital' };
+const FAM = ['analy', 'financ', 'scien', 'econom', 'technolog'];
+const SUF = ['ancies', 'ancy', 'ments', 'ment', 'ings', 'ing', 'ants', 'ant', 'ists', 'ist', 'ers', 'er', 'ors', 'or', 'ies', 'es', 's', 'al', 'y', 'e'];
+function stem1(w) {
+  for (let pass = 0; pass < 3; pass++) { if (w.length <= 4) break; const x = SUF.find(f => w.endsWith(f) && w.length - f.length >= 4); if (!x) break; w = w.slice(0, -x.length); }
+  const f = FAM.find(p => w.startsWith(p)); return f || w;
+}
+const words = t => String(t || '').toLowerCase().replace(/[^a-z0-9+#]+/g, ' ').split(' ').filter(Boolean).flatMap(w => ABBR[w] ? ABBR[w].split(' ') : [w]);
+// every word stem in a job title, for matching
+const titleStems = t => new Set(words(t).map(stem1));
+// the stems a goal or job title needs: qualifiers like AI, senior or associate are left out so they don't narrow the match
+const stems = t => [...new Set(words(t).filter(w => !SKIP.has(w)).map(stem1))];
+// your goal sentence always counts; job titles you add widen it
+const roleSets = c => [...(c.goal ? [c.goal] : []), ...list(c.roles)].map(stems).filter(a => a.length);
+const roleMatch = (ts, ro) => ro.some(st => st.every(k => ts.has(k)));
 function score(o, L) {
   let s = 0; const w = []; const co = (o.company || '').toLowerCase(), po = (o.position || '').toLowerCase();
   if (co && L.dream.some(k => co.includes(k))) { s += 60; w.push('Dream company'); }
   else if (co && L.co.some(k => co.includes(k))) { s += 50; w.push('Target company'); }
-  if (po && L.ro.some(st => st.every(k => po.includes(k)))) { s += 25; w.push('Target role'); }
+  if (po && roleMatch(o.ts || titleStems(po), L.ro)) { s += 25; w.push('Target role'); }
   if (o.type === 'Recruiter' && L.co.some(k => co.includes(k))) { s += 12; if (!w.includes('Target role')) w.push('Recruiter'); }
   if (o.type === 'Leader') s += 6;
   if (L.sc && co.includes(L.sc)) { s += 20; w.push('Alumni'); }
@@ -144,7 +159,7 @@ function rebuild() {
     o.advice = Array.isArray(o.advice) ? o.advice : [];
     o.msg = S.msgs[o.id] || null; if (o.msg && !Array.isArray(o.msg.r)) o.msg = { ...o.msg, r: [] };
     o.lm = o.msg ? o.msg.l : ''; o.lt = o.lc > o.lm ? o.lc : o.lm;
-    score(o, L); o.warm = Math.max(warmth(o), msgWarm(o.msg));
+    o.ts = titleStems(o.position); score(o, L); o.warm = Math.max(warmth(o), msgWarm(o.msg));
     // they wrote last, recently, and nothing since: your turn (people who fit your goal only)
     o.reply = !!(o.msg && o.msg.w === 'them' && o.fit && daysBetween(o.msg.l, today()) <= 45 && !(o.lc && o.lc >= o.msg.l) && !(o.replied && o.replied >= o.msg.l));
     const open = []; o.logs.forEach((l, i) => (l.actions || []).forEach((a, j) => { if (!a.done) open.push({ ...a, li: i, ai: j }); }));
@@ -363,7 +378,7 @@ async function writeMessages(people) {
   for (let i = 0; i < ids.length; i += size) { const o = {}; ids.slice(i, i + size).forEach(id => { o[id] = people[id]; }); ch.push(o); }
   const old = S.dbMsg.map(c => c.id);
   S.dbMsg = ch.map((ppl, n) => ({ id: 'm' + n, n, ppl })); rebuild(); render();
-  for (let n = 0; n < ch.length; n++) await put('msg/m' + n, { n, ppl: ch[n], at: Date.now() });
+  for (let n = 0; n < ch.length; n++) { if (ch.length > 4 && n % 4 === 0) toast(`Saving messages ${num(n + 1)} of ${num(ch.length)}…`, true); await put('msg/m' + n, { n, ppl: ch[n], at: Date.now() }); }
   for (const id of old) if (!S.dbMsg.some(c => c.id === id)) await del('msg/' + id);
 }
 async function importMessagesOnly(text) {
@@ -476,7 +491,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.4.0', RELEASED = 'December 2026';
+const VERSION = '1.4.1', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
@@ -511,7 +526,7 @@ function cleanBackup(d) {
   const people = {}; let k = 0;
   for (const id in d.people) { const p = d.people[id]; if (OKID(id) && p && typeof p === 'object' && !Array.isArray(p) && k++ < 20000) people[id] = cleanPerson(p); }
   const c0 = d.cfg && typeof d.cfg === 'object' && !Array.isArray(d.cfg) ? d.cfg : {}, cfg = {};
-  for (const x of ['goal', 'roles', 'companies', 'dream', 'school', 'imported', 'restored', 'msgImported']) if (c0[x] != null) cfg[x] = tx(c0[x], 2000);
+  for (const x of ['goal', 'roles', 'rolesFor', 'companies', 'dream', 'school', 'imported', 'restored', 'msgImported']) if (c0[x] != null) cfg[x] = tx(c0[x], 2000);
   for (const x of ['weekly', 'rhythm', 'count']) if (typeof c0[x] === 'number' && isFinite(c0[x])) cfg[x] = c0[x];
   const st = arr(c0.stages).filter(x => typeof x === 'string'); if (st.length) cfg.stages = st.slice(0, 10).map(x => x.slice(0, 60));
   cfg.groups = arr(c0.groups).filter(g => g && typeof g === 'object' && typeof g.id === 'string' && typeof g.name === 'string').slice(0, 100).map(g => ({ ...JSON.parse(JSON.stringify(g)), name: g.name.slice(0, 120) }));
@@ -933,6 +948,30 @@ function msgCard(x) {
     <div class="row" style="gap:10px;margin-top:16px;flex-wrap:wrap;align-items:center">${x.reply ? `<a class="btn sm pri" href="#coffee/${esc(x.id)}/reach">Draft a reply</a><button class="btn sm" data-replied="${esc(x.id)}">${ic('check')}I replied</button>` : ''}<span class="faint sm" style="margin-left:auto">From your LinkedIn file. Stays in your Claude account.</span></div></section>`;
 }
 
+// how many people in the network have a title that matches the goal sentence, with two examples
+function matchLine(g) {
+  if (!S.all.length || !String(g || '').trim()) return '';
+  if (!S.all.some(x => x.position)) return '<span class="mute">Your LinkedIn file has no job titles, so LinkUp can\'t match people by title yet.</span>';
+  const ro = [stems(g)].filter(a => a.length); if (!ro.length) return '';
+  const m = S.all.filter(x => x.position && roleMatch(x.ts || titleStems(x.position), ro)).sort((a, b) => b.score - a.score);
+  if (!m.length) return `<span class="mute">No job titles in your network match \u201c${esc(g.trim())}\u201d yet. Try a broader word.</span>`;
+  const ex = [...new Set(m.map(x => `${esc(x.position)}${x.company ? ' at ' + esc(x.company) : ''}`))].slice(0, 2);
+  return `<b>${num(m.length)}</b> ${m.length === 1 ? 'person in your network has' : 'people in your network have'} a matching title, like ${ex.join(' and ')}.`;
+}
+// titles still saved from an earlier goal
+const staleRoles = c => !!(list(c.roles).length && c.rolesFor && c.goal && c.rolesFor.trim().toLowerCase() !== c.goal.trim().toLowerCase());
+// a few common titles for the goal, so people don't have to guess what to add
+const IDEAS = [[['design', 'user'], ['Product Designer', 'UX Designer', 'UX Researcher']], [['market'], ['Marketing Manager', 'Product Marketing Manager', 'Brand Manager']], [['data'], ['Data Scientist', 'Data Analyst', 'Data Engineer']],
+  [['program'], ['Program Manager', 'Technical Program Manager']], [['product'], ['Product Manager', 'Associate Product Manager', 'Product Owner']], [['consult'], ['Consultant', 'Senior Consultant', 'Engagement Manager']],
+  [['softwar', 'engin', 'develop'], ['Software Engineer', 'Software Developer', 'Engineering Manager']], [['invest', 'bank', 'financ', 'equity'], ['Investment Banking Analyst', 'Financial Analyst', 'Private Equity Associate']],
+  [['sale'], ['Account Executive', 'Sales Manager', 'Business Development Representative']], [['strateg', 'operation'], ['Strategy and Operations', 'Business Operations', 'Chief of Staff']],
+  [['recruit', 'human', 'talent', 'people'], ['Recruiter', 'HR Business Partner', 'Talent Acquisition']]];
+function titleIdeas(c) {
+  const g = stems(c.goal), have = list(c.roles).map(r => r.toLowerCase());
+  const hit = IDEAS.find(([k]) => k.some(w => g.some(x => x.startsWith(stem1(w)) || stem1(w).startsWith(x) && x.length >= 4)));
+  return hit ? hit[1].filter(t => !have.includes(t.toLowerCase())).slice(0, 3) : [];
+}
+
 /* ---------- Goal ---------- */
 function vGoal() {
   const c = C(), dream = list(c.dream), all = list(c.companies), strong = all.filter(s => !dream.map(d => d.toLowerCase()).includes(s.toLowerCase()));
@@ -945,6 +984,7 @@ function vGoal() {
   <p class="eyebrow">Your goal</p>
   <h1 class="goalsent" style="margin-top:14px;max-width:1000px">I'm going after <input id="gGoal" value="${esc(c.goal)}" placeholder="product management" size="${Math.max(12, c.goal.length)}" aria-label="Role you want"> roles${all.length ? ` at <span style="text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:10px;text-decoration-thickness:1.5px">${plural(all.length, 'company', 'companies')}</span>` : ''}${c.where ? `, open to ${esc(c.where)}` : ''}.</h1>
   <p class="mute" style="margin-top:18px">Everything in LinkUp follows this sentence. Changes save on their own.</p>
+  <p id="gMatch" class="sm" style="margin-top:8px;max-width:760px" aria-live="polite">${matchLine(c.goal)}</p>
   <div class="cols" style="margin-top:44px">
     <div class="colMain stack" style="gap:24px">
       <section class="card" style="padding:10px 28px 18px" aria-label="Target companies"><div class="cardh"><h2>Target companies</h2><span class="mute">Dream companies are shown first everywhere</span></div>
@@ -953,9 +993,11 @@ function vGoal() {
         <form class="row" id="addCo" style="margin-top:14px;gap:8px"><input id="coIn" placeholder="Add a company" style="flex:1;min-width:0;border:0;outline:0;border-radius:12px;background:var(--well);padding:11px 13px"><button class="btn">${ic('plus')}Add</button></form>
       </section>
       ${S.sharp || list(c.roles).length || c.school || c.about ? '' : `<button class="card pad row" data-act="sharp" style="text-align:left;gap:14px;width:100%"><span class="ib" aria-hidden="true">${ic('plus')}</span><span class="grow stack"><span style="font-weight:500">Make it sharper</span><span class="mute sm">Extra job titles, your school for alumni, and a line about you for drafts</span></span></button>`}
-      ${S.sharp || list(c.roles).length || c.school || c.about ? `<section class="card pad" aria-label="Make it sharper"><h2 class="h3">Job titles that count</h2><p class="mute" style="margin-top:2px">${list(c.roles).length ? 'People with these words in their title fit your goal, even outside your target companies.' : 'Right now LinkUp matches titles to your goal sentence. Add titles to widen it.'}</p>
+      ${S.sharp || list(c.roles).length || c.school || c.about ? `<section class="card pad" aria-label="Make it sharper"><h2 class="h3">Job titles that count</h2><p class="mute" style="margin-top:2px">${list(c.roles).length ? 'Your goal sentence always counts. People with these titles fit your goal too, even outside your target companies.' : 'Right now LinkUp matches titles to your goal sentence. Add titles to widen it.'}</p>
+        ${staleRoles(c) ? `<div class="rolenote" role="status"><p>You changed your goal to <b>${esc(c.goal)}</b>. These titles are from when it was <b>${esc(c.rolesFor)}</b>.</p><div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn sm pri" data-act="rolesclear">Remove them</button><button class="btn sm" data-act="roleskeep">Keep them</button></div></div>` : ''}
         <div class="row" style="flex-wrap:wrap;gap:8px;margin-top:16px">${list(c.roles).map(r => `<span class="chip">${esc(r)}<button aria-label="Remove ${esc(r)}" data-rmrole="${esc(r)}" class="mute">${ic('x')}</button></span>`).join('')}
         <form id="addRole" class="row" style="gap:6px"> <input id="roleIn" placeholder="Add a title" style="border:0;outline:0;border-radius:999px;background:var(--well);padding:9px 14px;width:150px"></form></div>
+        ${titleIdeas(c).length ? `<div class="row" style="flex-wrap:wrap;gap:8px;margin-top:12px"><span class="mute sm">Suggested:</span>${titleIdeas(c).map(t => `<button class="pill" data-addrole="${esc(t)}">${ic('plus')}${esc(t)}</button>`).join('')}</div>` : ''}
         <label class="field" style="margin-top:18px">Your school, for alumni<input id="gSchool" value="${esc(c.school || '')}" placeholder="Your university"></label>
         <label class="field" style="margin-top:14px">A line about you, for drafts and game plans<textarea id="gAbout" class="note" style="min-height:70px" placeholder="Five years in marketing, now moving into product. I love tools for small businesses.">${esc(c.about || '')}</textarea></label>
       </section>` : ''}
@@ -1295,7 +1337,7 @@ const DEMO_CC = {
       common: ['You both moved from a business role into product', 'Georgia Tech MBA'],
       story: "Before my MBA I spent five years in operations, where I kept ending up in product meetings because I knew our customers best. Now I'm going after AI product roles, starting with tools people use every day, which is exactly what Copilot is.",
       questions: [{ q: 'What did you have to unlearn moving from consulting into product?', why: 'He made the same switch you are making' }, { q: 'What separates the PMs who thrive on the Copilot team?', why: 'Tells you what to show in interviews' }, { q: 'Who else should I talk to on the team?', why: 'Opens the next door' }],
-      ask: 'Would you be open to introducing me to Sam Torres on the Copilot team?' },
+      ask: 'Would you be open to introducing me to one PM on the Copilot team?' },
     thanks: "Thanks so much for the time today, Marcus. Your advice to lead every resume bullet with a metric already changed how I'm writing mine, and I really appreciate the offer to connect me with Sam. I'll send a short note you can forward this week."
   },
   'Dana Okafor': { draft: "Hi Dana, I hope your week is going well. When we met at TechForward you mentioned NVIDIA might open more summer product internships in the new year. Has anything changed? I'd love to know the best time to apply, and I'm happy to send my resume whenever it's useful.\n\nThanks!" }
@@ -1723,7 +1765,7 @@ function render(scroll) {
 
 /* ---------- clicks ---------- */
 D.addEventListener('click', e => {
-  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage],[data-replied]');
+  const t = e.target.closest('[data-conv],[data-cvdone],[data-cvrm],[data-mktarget],[data-shortlist],[data-fillskip],[data-fillmore],[data-act],[data-close],[data-scrim],[data-cf],[data-f],[data-more],[data-co],[data-done],[data-snooze],[data-snz],[data-gmore],[data-stage],[data-adone],[data-advice],[data-tog],[data-gopen],[data-mkgroup],[data-pick],[data-addm],[data-askq],[data-afrom],[data-agrp],[data-settheme],[data-dream],[data-rmco],[data-rmrole],[data-step],[data-pickco],[data-ch],[data-tone],[data-asked],[data-nudge],[data-ftab],[data-pf],[data-scrollto],[data-pstage],[data-replied],[data-addrole]');
   if (!t) return; const d = t.dataset;
   if (d.scrim !== undefined && e.target !== t) return; // only clicks on the scrim itself
   if (d.need) { const g = $('#gGoal'); if (g && !g.value.trim() && !C().goal) { e.preventDefault(); toast('Add the role you\'re going after first.'); g.focus(); return; } }
@@ -1764,7 +1806,8 @@ D.addEventListener('click', e => {
   if (d.settheme) { D.documentElement.dataset.theme = d.settheme; try { localStorage.setItem('linkup-theme', d.settheme); } catch (er) {} render(); return; }
   if (d.dream) { const c = C(); const dr = list(c.dream); const k = d.dream.toLowerCase(); saveCfg({ dream: (dr.some(x => x.toLowerCase() === k) ? dr.filter(x => x.toLowerCase() !== k) : [...dr, d.dream]).join(', ') }); return; }
   if (d.rmco) { const c = C(), k = d.rmco.toLowerCase(); saveCfg({ companies: list(c.companies).filter(x => x.toLowerCase() !== k).join(', '), dream: list(c.dream).filter(x => x.toLowerCase() !== k).join(', ') }); return; }
-  if (d.rmrole) { saveCfg({ roles: list(C().roles).filter(x => x !== d.rmrole).join(', ') }); return; }
+  if (d.rmrole) { saveCfg({ roles: list(C().roles).filter(x => x !== d.rmrole).join(', '), rolesFor: C().goal }); return; }
+  if (d.addrole) { const c = C(); if (!list(c.roles).some(r => r.toLowerCase() === d.addrole.toLowerCase())) saveCfg({ roles: [...list(c.roles), d.addrole].join(', '), rolesFor: c.goal }); S.sharp = true; return; }
   if (d.step) { const [k, s] = d.step.split(':'); const c = C(); if (k === 'weekly') saveCfg({ weekly: Math.max(1, Math.min(15, (c.weekly || 5) + +s)) }); else { const opts = [30, 60, 90, 180, 365]; const i = Math.max(0, Math.min(4, opts.indexOf(opts.reduce((p, v) => Math.abs(v - (c.rhythm || 90)) < Math.abs(p - (c.rhythm || 90)) ? v : p)) + +s)); saveCfg({ rhythm: opts[i] }); } return; }
   if (d.pickco) { const c = C(), all = list(c.companies), k = d.pickco.toLowerCase(); saveGoalInput(); saveCfg({ companies: (all.some(x => x.toLowerCase() === k) ? all.filter(x => x.toLowerCase() !== k) : [...all, d.pickco]).join(', ') }); return; }
   if (d.ch) { const cc = S.cc[S.arg] || (S.cc[S.arg] = {}); cc.ch = d.ch; cc.draft = ''; render(); return; }
@@ -1809,6 +1852,8 @@ D.addEventListener('click', e => {
   else if (a === 'recentclear') confirmBox('Clear what you found?', 'The summary and talking points go. Your game plan stays.', 'Clear', true).then(ok => { if (ok) savePerson(d.id, { recent: null }); });
   else if (a === 'thanks') writeThanks(d.id);
   else if (a === 'copydraft') { const ta = $('#draftTxt'); if (!ta) return; navigator.clipboard.writeText(ta.value).then(() => toast('Copied. Paste it into LinkedIn or email.'), () => { ta.select(); toast('Press Ctrl+C to copy.'); }); }
+  else if (a === 'rolesclear') { saveCfg({ roles: '', rolesFor: C().goal }); toast('Old job titles removed. Your goal sentence still counts.'); }
+  else if (a === 'roleskeep') { saveCfg({ rolesFor: C().goal }); }
   else if (a === 'clearmsgs') { (async () => { if (!await confirmBox('Remove your LinkedIn messages?', 'LinkUp forgets who you messaged and the messages it kept. Your people, notes and chats stay.', 'Remove messages', true)) return; await writeMessages({}); await saveCfg({ msgImported: '' }); toast('LinkedIn messages removed.'); })(); }
   else if (a === 'sent') { const x = S.byId.get(d.id); const c = C(); savePerson(d.id, { stage: x.stage && c.stages.indexOf(x.stage) > 1 ? x.stage : c.stages[1], next: addDays(today(), 7), ...(x.reply ? { replied: x.msg.l } : {}) }); toast(`Marked as sent. LinkUp will remind you in a week if ${x.first} doesn't reply.`); go('#p/' + d.id); }
   else if (a === 'saveedit') { const g = k => ($(`[data-edit="${k}"]`) || {}).value; const was = (S.byId.get(d.id) || {}).name || '', now = (g('first').trim() + ' ' + g('last').trim()).trim();
@@ -1845,7 +1890,9 @@ function spaceTip() {
   setTimeout(() => toast('Tip: press Space anywhere in LinkUp to log your next chat.'), 3700);
 }
 function syncAdd() { if (!S.add || S.add.mode !== 'form') return; const f = S.add.f || (S.add.f = {}); const g = id => ($('#' + id) || {}).value; f.name = g('afName') ?? f.name; f.role = g('afRole') ?? f.role; f.company = g('afCo') ?? f.company; f.url = g('afUrl') ?? f.url; f.why = g('afWhy') ?? f.why; }
-function saveGoalInput() { const i = $('#gGoal'); if (i && i.value.trim() && i.value.trim() !== C().goal) saveCfg({ goal: i.value.trim() }); }
+// saving a new goal remembers which goal any saved job titles were for, so LinkUp can ask about them
+function setGoal(v) { const c = C(); v = String(v || '').trim(); if (!v || v === c.goal) return; saveCfg({ goal: v, ...(list(c.roles).length && !c.rolesFor && c.goal ? { rolesFor: c.goal } : {}) }); }
+function saveGoalInput() { const i = $('#gGoal'); if (i) setGoal(i.value); }
 
 /* ---------- typing ---------- */
 D.addEventListener('input', e => {
@@ -1855,7 +1902,7 @@ D.addEventListener('input', e => {
   else if (t.id === 'pkQ') { S.pq = t.value; rPick(); }
   else if (t.id === 'fq') { S.fq = t.value; S.fshow = 12; render(); }
   else if (t.id === 'recentTxt') (S.cc[t.dataset.id] || (S.cc[t.dataset.id] = {})).recentDraft = t.value;
-  else if (t.id === 'gGoal') { t.size = Math.max(8, t.value.length); clearTimeout(S.gt); S.gt = setTimeout(() => { if (t.value.trim()) saveCfg({ goal: t.value.trim() }); }, 700); }
+  else if (t.id === 'gGoal') { t.size = Math.max(8, t.value.length); clearTimeout(S.gt); S.gt = setTimeout(() => setGoal(t.value), 700); const gm = $('#gMatch'); if (gm) gm.innerHTML = matchLine(t.value); }
 });
 D.addEventListener('change', e => {
   const t = e.target;
@@ -1876,7 +1923,7 @@ D.addEventListener('submit', e => {
   if (f.dataset.fill) saveFill(f.dataset.fill, f);
   else if (f.id === 'askF') ask($('#askQ').value);
   else if (f.id === 'addCo' || f.id === 'addCo2') { const i = $(f.id === 'addCo' ? '#coIn' : '#coIn2'); const v = i.value.trim(); if (!v) return; saveGoalInput(); const all = list(C().companies); if (!all.some(x => x.toLowerCase() === v.toLowerCase())) saveCfg({ companies: [...all, v].join(', ') }); }
-  else if (f.id === 'addRole') { const v = $('#roleIn').value.trim(); if (v) saveCfg({ roles: [...list(C().roles), v].join(', ') }); }
+  else if (f.id === 'addRole') { const v = $('#roleIn').value.trim(); if (v) saveCfg({ roles: [...list(C().roles), v].join(', '), rolesFor: C().goal }); }
   else if (f.id === 'rgF') { const n = $('#rgName').value.trim(), gid = f.dataset.gid; if (!n) return; const c = C(); if (c.groups.some(g => g.id !== gid && g.name.toLowerCase() === n.toLowerCase())) { toast('You already have a group with that name.'); return; } saveCfg({ groups: c.groups.map(g => g.id === gid ? { ...g, name: n.slice(0, 120) } : g) }); closeOv(); toast('Renamed.'); }
   else if (f.id === 'ngF') { const n = $('#ngName').value.trim(); if (!n) return; const c = C(); if (c.groups.some(g => g.name.toLowerCase() === n.toLowerCase())) { toast('You already have that group.'); return; } saveCfg({ groups: [...c.groups, { id: 'g' + Date.now().toString(36), name: n, shape: ['c', 's', 'l', 's2', 'c2'][c.groups.length % 5] }] }); closeOv(); toast(`Made ${n}. Add people from their page, or say "Put Sam in ${n}".`); }
 });

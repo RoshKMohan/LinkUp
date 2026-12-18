@@ -33,7 +33,7 @@ const DEMO_CC = {
       common: ['You both moved from a business role into product', 'Georgia Tech MBA'],
       story: "Before my MBA I spent five years in operations, where I kept ending up in product meetings because I knew our customers best. Now I'm going after AI product roles, starting with tools people use every day, which is exactly what Copilot is.",
       questions: [{ q: 'What did you have to unlearn moving from consulting into product?', why: 'He made the same switch you are making' }, { q: 'What separates the PMs who thrive on the Copilot team?', why: 'Tells you what to show in interviews' }, { q: 'Who else should I talk to on the team?', why: 'Opens the next door' }],
-      ask: 'Would you be open to introducing me to Sam Torres on the Copilot team?' },
+      ask: 'Would you be open to introducing me to one PM on the Copilot team?' },
     thanks: "Thanks so much for the time today, Marcus. Your advice to lead every resume bullet with a metric already changed how I'm writing mine, and I really appreciate the offer to connect me with Sam. I'll send a short note you can forward this week."
   },
   'Dana Okafor': { draft: "Hi Dana, I hope your week is going well. When we met at TechForward you mentioned NVIDIA might open more summer product internships in the new year. Has anything changed? I'd love to know the best time to apply, and I'm happy to send my resume whenever it's useful.\n\nThanks!" }

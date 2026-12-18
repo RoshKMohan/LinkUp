@@ -1,1 +1,1 @@
-LinkedIn messages: import LinkedIn's full archive and LinkUp shows when you last messaged each person, keeps the last few messages on their page, and flags people who fit your goal and are waiting on your reply.
+Better job title matching: whole words, short forms like PM and APM, your goal always counts, a live count of matching people on My goal, and a prompt to update old job titles when your goal changes.

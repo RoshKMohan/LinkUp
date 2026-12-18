@@ -151,7 +151,7 @@ async function writeMessages(people) {
   for (let i = 0; i < ids.length; i += size) { const o = {}; ids.slice(i, i + size).forEach(id => { o[id] = people[id]; }); ch.push(o); }
   const old = S.dbMsg.map(c => c.id);
   S.dbMsg = ch.map((ppl, n) => ({ id: 'm' + n, n, ppl })); rebuild(); render();
-  for (let n = 0; n < ch.length; n++) await put('msg/m' + n, { n, ppl: ch[n], at: Date.now() });
+  for (let n = 0; n < ch.length; n++) { if (ch.length > 4 && n % 4 === 0) toast(`Saving messages ${num(n + 1)} of ${num(ch.length)}…`, true); await put('msg/m' + n, { n, ppl: ch[n], at: Date.now() }); }
   for (const id of old) if (!S.dbMsg.some(c => c.id === id)) await del('msg/' + id);
 }
 async function importMessagesOnly(text) {
@@ -264,7 +264,7 @@ async function backupCsv() {
 }
 
 /* ---------- Full backup and restore (moves everything to a newer copy) ---------- */
-const VERSION = '1.4.0', RELEASED = 'December 2026';
+const VERSION = '1.4.1', RELEASED = 'December 2026';
 async function backup() {
   if (!S.dl) { toast('Downloading needs the LinkUp page open in Claude.'); return; }
   if (C().sample) { toast("Sample people are made up, so they aren't backed up. Import your own network first."); return; }
@@ -299,7 +299,7 @@ function cleanBackup(d) {
   const people = {}; let k = 0;
   for (const id in d.people) { const p = d.people[id]; if (OKID(id) && p && typeof p === 'object' && !Array.isArray(p) && k++ < 20000) people[id] = cleanPerson(p); }
   const c0 = d.cfg && typeof d.cfg === 'object' && !Array.isArray(d.cfg) ? d.cfg : {}, cfg = {};
-  for (const x of ['goal', 'roles', 'companies', 'dream', 'school', 'imported', 'restored', 'msgImported']) if (c0[x] != null) cfg[x] = tx(c0[x], 2000);
+  for (const x of ['goal', 'roles', 'rolesFor', 'companies', 'dream', 'school', 'imported', 'restored', 'msgImported']) if (c0[x] != null) cfg[x] = tx(c0[x], 2000);
   for (const x of ['weekly', 'rhythm', 'count']) if (typeof c0[x] === 'number' && isFinite(c0[x])) cfg[x] = c0[x];
   const st = arr(c0.stages).filter(x => typeof x === 'string'); if (st.length) cfg.stages = st.slice(0, 10).map(x => x.slice(0, 60));
   cfg.groups = arr(c0.groups).filter(g => g && typeof g === 'object' && typeof g.id === 'string' && typeof g.name === 'string').slice(0, 100).map(g => ({ ...JSON.parse(JSON.stringify(g)), name: g.name.slice(0, 120) }));
